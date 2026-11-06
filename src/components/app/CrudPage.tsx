@@ -127,7 +127,7 @@ export function CrudPage(p: Props) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Eliminar este {p.entity}?</AlertDialogTitle>
-            <AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará “{toDelete?.[p.searchKeys[0]]}”.</AlertDialogDescription>
+            <AlertDialogDescription>Esta acción no se puede deshacer. Se eliminará “{toDelete?.[p.searchKeys[0]!]}”.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
@@ -140,7 +140,7 @@ export function CrudPage(p: Props) {
   );
 }
 
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function EntityForm({ open, initial, fields, entity, onClose, onSave }: {
   open: boolean; initial: Row | null; fields: Field[]; entity: string; onClose: () => void; onSave: (d: Record<string, any>) => void;

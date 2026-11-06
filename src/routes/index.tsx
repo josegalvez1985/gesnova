@@ -42,9 +42,9 @@ function Dashboard() {
   const kpis = [
     { label: "Total de clientes", value: cls.length, delta: 8.2, icon: Users, color: "chart-1", spark: [4, 6, 5, 8, 9, 11, 12] },
     { label: "OT pendientes", value: pend.length, delta: -4.1, icon: ClipboardList, color: "chart-2", spark: [12, 10, 11, 9, 10, 8, 9] },
-    { label: "Servicios realizados", value: 221, delta: 12.5, icon: CheckCircle2, color: "chart-4", spark: monthly.map((m) => m.servicios) },
+    { label: "Servicios realizados", value: 221, delta: 12.5, icon: CheckCircle2, color: "chart-4", spark: monthly.map((m) => m.servicios ?? 0) },
     { label: "Mantenimientos programados", value: mts.filter((m) => m.estado === "Programado").length, delta: 3.0, icon: CalendarClock, color: "chart-1", spark: [3, 4, 4, 5, 6, 6, 7] },
-    { label: "Ingresos del período", value: money(142_000_000), delta: 10.1, icon: Wallet, color: "chart-4", spark: monthly.map((m) => m.ingresos) },
+    { label: "Ingresos del período", value: money(142_000_000), delta: 10.1, icon: Wallet, color: "chart-4", spark: monthly.map((m) => m.ingresos ?? 0) },
     { label: "Trabajos atrasados", value: late.length, delta: 2.0, bad: true, icon: AlertTriangle, color: "chart-5", spark: [1, 2, 1, 3, 2, 3, 4] },
   ];
   const byState = ESTADOS_OT.map((s, i) => ({ name: s, value: ots.filter((o) => o.estado === s).length, fill: `var(--chart-${i + 1})` }));
@@ -54,12 +54,12 @@ function Dashboard() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm text-muted-foreground">{BRAND.company}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-[28px]">{hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"}, {BRAND.user.split(" ")[0]} 👋</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-[28px]">{hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"}, {BRAND.user.split(" ")[0]!} 👋</h1>
           <p className="mt-1 text-sm text-muted-foreground">Tenés <b className="text-foreground">{pend.length} órdenes abiertas</b> y <b className="text-destructive">{late.length} atrasadas</b> hoy.</p>
         </div>
         <div className="inline-flex rounded-lg border bg-card p-1 text-xs font-medium">
-          {[["7d", "7 días"], ["30d", "30 días"], ["90d", "Trimestre"], ["1y", "Año"]].map(([k, l]) => (
-            <button key={k} onClick={() => setPeriod(k)} className={cn("rounded-md px-3 py-1.5 transition-colors", period === k ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{l}</button>
+          {([["7d", "7 días"], ["30d", "30 días"], ["90d", "Trimestre"], ["1y", "Año"]] as const).map(([k, l]) => (
+            <button key={k} onClick={() => setPeriod(k!)} className={cn("rounded-md px-3 py-1.5 transition-colors", period === k ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{l}</button>
           ))}
         </div>
       </div>
@@ -127,7 +127,7 @@ function Dashboard() {
           <ul className="space-y-3.5 p-5">
             {[...tecnicos].sort((a, b) => b.rendimiento - a.rendimiento).slice(0, 6).map((t) => (
               <li key={t.id} className="flex items-center gap-3">
-                <div className="grid size-8 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{t.nombre.split(" ").map((x) => x[0]).join("")}</div>
+                <div className="grid size-8 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{t.nombre.split(" ").map((x) => x.charAt(0)).join("")}</div>
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between text-sm"><span className="truncate font-medium">{t.nombre}</span><span className="font-semibold">{t.rendimiento}%</span></div>
                   <div className="mt-1.5 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-gradient-to-r from-primary to-teal" style={{ width: t.rendimiento + "%" }} /></div>

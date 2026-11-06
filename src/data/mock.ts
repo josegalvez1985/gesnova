@@ -1,4 +1,4 @@
-const pick = <T,>(a: T[], i: number) => a[i % a.length];
+const pick = <T,>(a: T[], i: number): T => a[i % a.length] as T;
 const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString().slice(0, 10); };
 
 const first = ["Martín", "Sofía", "Diego", "Valentina", "Javier", "Camila", "Andrés", "Paula", "Ricardo", "Florencia", "Gustavo", "Mariana"];
@@ -32,7 +32,7 @@ const trabajos = ["Equipo no enfría en sala de servidores", "Cambio de compreso
 export const ESTADOS_OT = ["Abierta", "En progreso", "En espera", "Completada", "Cancelada"];
 export const ordenes = Array.from({ length: 24 }, (_, i) => ({
   id: "o" + (i + 1), numero: "OT-" + (2450 + i), cliente: pick(companies, i * 5), descripcion: pick(trabajos, i),
-  tecnico: tecnicos[i % tecnicos.length].nombre, apertura: day(-25 + i), prevista: day(-18 + i * 1.3 | 0),
+  tecnico: tecnicos[i % tecnicos.length]!.nombre, apertura: day(-25 + i), prevista: day(-18 + i * 1.3 | 0),
   estado: pick(["Completada", "En progreso", "Abierta", "Completada", "En espera", "En progreso", "Cancelada", "Abierta"], i),
   prioridad: pick(["Media", "Alta", "Baja", "Urgente", "Media"], i), monto: 120000 + ((i * 97000) % 900000),
 })).reverse();
@@ -45,7 +45,7 @@ export const equipos = Array.from({ length: 14 }, (_, i) => ({
 
 export const mantenimientos = equipos.map((e, i) => ({
   id: "m" + (i + 1), equipo: e.nombre + " · " + e.codigo, cliente: e.cliente, proximo: day(-3 + i * 3), ultimo: day(-60 + i * 2),
-  frecuencia: pick(["Mensual", "Trimestral", "Semestral", "Anual"], i), tecnico: tecnicos[i % 9].nombre, estado: pick(["Programado", "Programado", "Vencido", "Realizado"], i),
+  frecuencia: pick(["Mensual", "Trimestral", "Semestral", "Anual"], i), tecnico: tecnicos[i % 9]!.nombre, estado: pick(["Programado", "Programado", "Vencido", "Realizado"], i),
 }));
 
 export const productos = [
@@ -68,11 +68,11 @@ export const sucursales = [
 
 export const usuarios = [
   ["Lucía Benítez", "Administrador"], ["Martín Gómez", "Supervisor"], ["Sofía Fernández", "Técnico"], ["Diego Ruiz", "Técnico"], ["Paula Medina", "Administrativo"], ["Ricardo Duarte", "Solo lectura"],
-].map(([nombre, rol], i) => ({ id: "u" + i, nombre, email: nombre.split(" ")[0].toLowerCase() + "@nexora.app", rol, ultimoAcceso: day(-i), estado: i === 5 ? "Suspendido" : "Activo" }));
+].map(([nombre, rol], i) => ({ id: "u" + i, nombre, email: String(nombre).split(" ")[0]!.toLowerCase() + "@nexora.app", rol, ultimoAcceso: day(-i), estado: i === 5 ? "Suspendido" : "Activo" }));
 
 export const actividades = Array.from({ length: 16 }, (_, i) => ({
   id: "a" + i, titulo: pick(["Visita técnica", "Llamada de seguimiento", "Envío de presupuesto", "Reunión con cliente", "Control de calidad", "Compra de repuestos"], i) + " — " + pick(companies, i * 2),
-  responsable: tecnicos[i % 9].nombre, fecha: day(-4 + i), tipo: pick(["Visita", "Llamada", "Administrativo", "Reunión"], i), estado: pick(["Pendiente", "Completada", "Pendiente", "En curso"], i),
+  responsable: tecnicos[i % 9]!.nombre, fecha: day(-4 + i), tipo: pick(["Visita", "Llamada", "Administrativo", "Reunión"], i), estado: pick(["Pendiente", "Completada", "Pendiente", "En curso"], i),
 }));
 
 export const monthly = ["May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov"].map((m, i) => ({ mes: m, servicios: [142, 158, 151, 176, 189, 204, 221][i], ingresos: [86, 94, 90, 108, 117, 129, 142][i], gastos: [52, 55, 58, 61, 63, 66, 70][i] }));
