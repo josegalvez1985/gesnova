@@ -16,7 +16,7 @@ export const Route = createFileRoute("/servicios")({
         { key: "nombre", label: "Servicio", className: "font-medium" },
         { key: "categoria", label: "Categoría", badge: true },
         { key: "duracion", label: "Duración", className: "text-muted-foreground" },
-        { key: "precio", label: "Precio", render: (r) => <span className="font-medium tabular-nums">{money(r.precio)}</span> },
+        { key: "precio", label: "Precio", render: (r) => <span className="font-medium tabular-nums">{money(r["precio"])}</span> },
         { key: "estado", label: "Estado", badge: true },
       ]}
       fields={[

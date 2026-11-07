@@ -16,7 +16,7 @@ export const Route = createFileRoute("/usuarios")({
         { key: "nombre", label: "Usuario", className: "font-medium" },
         { key: "email", label: "Email", className: "text-muted-foreground" },
         { key: "rol", label: "Rol", badge: true },
-        { key: "ultimoAcceso", label: "Último acceso", render: (r) => fdate(r.ultimoAcceso) },
+        { key: "ultimoAcceso", label: "Último acceso", render: (r) => fdate(r["ultimoAcceso"]) },
         { key: "estado", label: "Estado", badge: true },
       ]}
       fields={[

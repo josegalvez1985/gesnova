@@ -16,7 +16,7 @@ export const Route = createFileRoute("/actividades")({
         { key: "titulo", label: "Actividad", className: "font-medium" },
         { key: "tipo", label: "Tipo", badge: true },
         { key: "responsable", label: "Responsable" },
-        { key: "fecha", label: "Fecha", render: (r) => fdate(r.fecha) },
+        { key: "fecha", label: "Fecha", render: (r) => fdate(r["fecha"]) },
         { key: "estado", label: "Estado", badge: true },
       ]}
       fields={[

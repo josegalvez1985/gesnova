@@ -23,10 +23,10 @@ function OrdenesPage() {
         { key: "cliente", label: "Cliente", className: "font-medium" },
         { key: "descripcion", label: "Trabajo", className: "max-w-64 truncate text-muted-foreground" },
         { key: "tecnico", label: "Técnico" },
-        { key: "prevista", label: "Fecha prevista", render: (r) => fdate(r.prevista) },
+        { key: "prevista", label: "Fecha prevista", render: (r) => fdate(r["prevista"]) },
         { key: "prioridad", label: "Prioridad", badge: true },
         { key: "estado", label: "Estado", badge: true },
-        { key: "monto", label: "Monto", render: (r) => <span className="tabular-nums">{money(r.monto)}</span> },
+        { key: "monto", label: "Monto", render: (r) => <span className="tabular-nums">{money(r["monto"])}</span> },
       ]}
       fields={[
         { key: "numero", label: "N° de orden", required: true },

@@ -13,19 +13,19 @@ export const Route = createFileRoute("/inventario")({
       description="Stock de repuestos, insumos y herramientas. Se destacan los productos bajo el mínimo."
       searchKeys={["descripcion", "codigo", "categoria"]}
       filterKey="categoria" filterOptions={["Repuestos", "Insumos", "Herramientas"]}
-      derive={(r) => ({ ...r, alerta: r.stock <= r.minimo ? "Stock bajo" : "OK" })}
+      derive={(r) => ({ ...r, alerta: r["stock"] <= r["minimo"] ? "Stock bajo" : "OK" })}
       columns={[
         { key: "codigo", label: "Código", className: "font-mono text-xs text-muted-foreground" },
         { key: "descripcion", label: "Producto", className: "font-medium" },
         { key: "categoria", label: "Categoría", badge: true },
         { key: "stock", label: "Stock", render: (r) => (
           <span className="flex items-center gap-1.5 tabular-nums">
-            {r.stock <= r.minimo && <TriangleAlert className="size-3.5 text-chart-5" />}
-            {r.stock}
+            {r["stock"] <= r["minimo"] && <TriangleAlert className="size-3.5 text-chart-5" />}
+            {r["stock"]}
           </span>
         ) },
         { key: "minimo", label: "Mínimo", className: "tabular-nums text-muted-foreground" },
-        { key: "precio", label: "Precio", render: (r) => <span className="tabular-nums">{money(r.precio)}</span> },
+        { key: "precio", label: "Precio", render: (r) => <span className="tabular-nums">{money(r["precio"])}</span> },
         { key: "alerta", label: "Alerta", badge: true },
       ]}
       fields={[

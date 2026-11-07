@@ -16,8 +16,8 @@ export const Route = createFileRoute("/mantenimiento")({
         { key: "equipo", label: "Equipo", className: "font-medium" },
         { key: "cliente", label: "Cliente", className: "text-muted-foreground" },
         { key: "frecuencia", label: "Frecuencia", badge: true },
-        { key: "proximo", label: "Próximo", render: (r) => fdate(r.proximo) },
-        { key: "ultimo", label: "Último", render: (r) => <span className="text-muted-foreground">{fdate(r.ultimo)}</span> },
+        { key: "proximo", label: "Próximo", render: (r) => fdate(r["proximo"]) },
+        { key: "ultimo", label: "Último", render: (r) => <span className="text-muted-foreground">{fdate(r["ultimo"])}</span> },
         { key: "tecnico", label: "Técnico" },
         { key: "estado", label: "Estado", badge: true },
       ]}

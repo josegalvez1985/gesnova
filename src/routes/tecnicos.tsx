@@ -18,8 +18,8 @@ export const Route = createFileRoute("/tecnicos")({
         { key: "ordenes", label: "Órdenes activas", className: "tabular-nums" },
         { key: "rendimiento", label: "Rendimiento", render: (r) => (
           <div className="flex items-center gap-2">
-            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${r.rendimiento}%` }} /></div>
-            <span className="text-xs tabular-nums text-muted-foreground">{r.rendimiento}%</span>
+            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${r["rendimiento"]}%` }} /></div>
+            <span className="text-xs tabular-nums text-muted-foreground">{r["rendimiento"]}%</span>
           </div>
         ) },
         { key: "estado", label: "Estado", badge: true },
