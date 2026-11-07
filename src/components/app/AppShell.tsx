@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:px-6">
           <button className="rounded-md p-2 hover:bg-muted lg:hidden" onClick={() => setMobile(true)} aria-label="Abrir menú"><Menu className="size-5" /></button>
-          <form className="relative max-w-md flex-1" onSubmit={(e) => { e.preventDefault(); if (q.trim()) navigate({ to: "/clientes", search: { q } as never as undefined }); }}>
+          <form className="relative max-w-md flex-1" onSubmit={(e) => { e.preventDefault(); if (q.trim()) navigate({ to: "/clientes" }); }}>
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar clientes, órdenes, equipos…" className="h-9 w-full rounded-md border bg-card pl-9 pr-12 text-sm outline-none focus:ring-2 focus:ring-ring/30" />
             <kbd className="absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground sm:block">⌘K</kbd>

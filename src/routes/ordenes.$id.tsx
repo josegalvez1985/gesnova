@@ -31,9 +31,10 @@ function OrdenDetalle() {
   const avanzar = () => {
     const flujo = ["Abierta", "En progreso", "En espera", "Completada"];
     const i = flujo.indexOf(ot.estado);
-    if (i >= 0 && i < flujo.length - 1) {
-      update(ot.id, { estado: flujo[i + 1] });
-      toast.success(`Orden pasada a “${flujo[i + 1]}”`);
+    const next = flujo[i + 1];
+    if (i >= 0 && next) {
+      update(ot.id, { estado: next });
+      toast.success(`Orden pasada a “${next}”`);
     }
   };
 
