@@ -9,6 +9,7 @@ import { seo } from "@/lib/seo";
 import { fdate, money, useCollection } from "@/lib/store";
 import { clientes, ordenes, mantenimientos, monthly, recentActivity, tecnicos, actividades, ESTADOS_OT } from "@/data/mock";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/lib/auth";
 
 export const Route = createFileRoute("/")({
   head: () => seo("Dashboard", "Resumen operativo: KPIs, órdenes de trabajo, mantenimientos e ingresos de tu empresa."),
@@ -38,6 +39,7 @@ function Dashboard() {
   const pend = ots.filter((o) => ["Abierta", "En progreso", "En espera"].includes(o.estado));
   const late = pend.filter((o) => o.prevista < today);
   const hour = new Date().getHours();
+  const session = useSession();
 
   const kpis = [
     { label: "Total de clientes", value: cls.length, delta: 8.2, icon: Users, color: "chart-1", spark: [4, 6, 5, 8, 9, 11, 12] },
@@ -54,7 +56,7 @@ function Dashboard() {
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm text-muted-foreground">{BRAND.company}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-[28px]">{hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"}, {BRAND.user.split(" ")[0]!} 👋</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-[28px]">{hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"}, {(session?.name ?? BRAND.user).split(" ")[0]} 👋</h1>
           <p className="mt-1 text-sm text-muted-foreground">Tenés <b className="text-foreground">{pend.length} órdenes abiertas</b> y <b className="text-destructive">{late.length} atrasadas</b> hoy.</p>
         </div>
         <div className="inline-flex rounded-lg border bg-card p-1 text-xs font-medium">
@@ -140,7 +142,7 @@ function Dashboard() {
 
       <Panel title="Últimas órdenes de trabajo" action={<Link to="/ordenes" className="inline-flex items-center gap-1 text-xs font-medium text-primary">Ver todas <ArrowRight className="size-3" /></Link>}>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[560px] text-sm">
             <tbody>
               {ots.slice(0, 6).map((o) => (
                 <tr key={o.id} className="border-b last:border-0 hover:bg-muted/40">

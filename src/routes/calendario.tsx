@@ -50,9 +50,9 @@ function CalendarioPage() {
           </div>
         } />
       <Panel>
-        <div className="flex items-center justify-between border-b px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3.5">
           <h2 className="text-sm font-semibold capitalize">{MESES[m]} de {y}</h2>
-          <div className="flex gap-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
             {(Object.keys(TONE) as Ev["tipo"][]).map((t) => (
               <span key={t} className="flex items-center gap-1.5"><span className={cn("size-2 rounded-full", TONE[t].split(" ")[0])} />{t}</span>
             ))}
