@@ -12,7 +12,7 @@ import { useSession, signOut, initials } from "@/lib/auth";
 function Logo({ collapsed }: { collapsed?: boolean }) {
   return (
     <div className="flex items-center gap-2.5 px-1">
-      <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-sidebar-primary to-teal text-sm font-bold text-sidebar-primary-foreground">N</div>
+      <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-sidebar-primary to-teal text-sm font-bold text-sidebar-primary-foreground">G</div>
       {!collapsed && <span className="text-[15px] font-bold tracking-[0.18em] text-sidebar-accent-foreground">{BRAND.name}</span>}
     </div>
   );
@@ -51,7 +51,7 @@ export function useTheme() {
   const toggle = () => {
     const next = !dark; setDark(next);
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("nexora:theme", next ? "dark" : "light");
+    localStorage.setItem("gesnova:theme", next ? "dark" : "light");
   };
   return { dark, toggle };
 }

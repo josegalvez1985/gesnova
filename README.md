@@ -1,24 +1,30 @@
-# Screenshot Exact
+# GESNOVA
 
-Implement exactly the screenshot and nothing else
+Panel de gestión de operaciones para empresas de servicios técnicos: clientes, órdenes de trabajo, mantenimientos, equipos, inventario y técnicos.
 
-This project was built with [Lovable](https://lovable.dev).
+> Versión de demostración: los datos y la sesión se guardan en el `localStorage` del navegador.
 
-## Build with Lovable
+## Desarrollo
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/a071c1df-84cf-443f-9666-2b07ded98c73).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Requiere Node.js.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+npm install
 npm run dev
 ```
+
+La aplicación queda disponible en `http://localhost:8080`.
+
+## Scripts
+
+| Comando           | Descripción                     |
+| ----------------- | ------------------------------- |
+| `npm run dev`     | Servidor de desarrollo          |
+| `npm run build`   | Compilación de producción       |
+| `npm run preview` | Vista previa de la compilación  |
+| `npm run lint`    | Análisis estático con ESLint    |
+| `npm test`        | Tests con Vitest                |
+
+## Stack
+
+TanStack Start, React 19, Vite, Tailwind CSS 4, shadcn/ui y Recharts.

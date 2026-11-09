@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/configuracion")({
-  head: () => seo("Configuración", "Configuración de la empresa en NEXORA."),
+  head: () => seo("Configuración", "Configuración de la empresa en GESNOVA."),
   component: ConfigPage,
 });
 
@@ -16,13 +16,13 @@ const sel = "h-9 w-full rounded-md border bg-card px-3 text-sm outline-none focu
 
 function ConfigPage() {
   const [empresa, setEmpresa] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("nexora:config") || "null") ?? defaults; } catch { return defaults; }
+    try { return JSON.parse(localStorage.getItem("gesnova:config") || "null") ?? defaults; } catch { return defaults; }
   });
 
   const set = (k: string, v: string) => setEmpresa({ ...empresa, [k]: v });
   const guardar = (e: React.FormEvent) => {
     e.preventDefault();
-    localStorage.setItem("nexora:config", JSON.stringify(empresa));
+    localStorage.setItem("gesnova:config", JSON.stringify(empresa));
     toast.success("Configuración guardada");
   };
 
@@ -64,8 +64,8 @@ function ConfigPage() {
 }
 
 const defaults = {
-  nombre: "NEXORA Servicios Técnicos", ruc: "80012345-6", telefono: "+595 21 600 100",
-  email: "contacto@nexora.app", direccion: "Av. Mcal. López 3420, Asunción",
+  nombre: "GESNOVA Servicios Técnicos", ruc: "80012345-6", telefono: "+595 21 600 100",
+  email: "contacto@gesnova.app", direccion: "Av. Mcal. López 3420, Asunción",
   moneda: "Guaraní (₲)", zona: "América/Asunción (UTC-3)", prefijoOT: "OT-", diasAlerta: "7",
 };
 

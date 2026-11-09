@@ -8,7 +8,7 @@ import { seo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/calendario")({
-  head: () => seo("Calendario", "Calendario de visitas y mantenimientos en NEXORA."),
+  head: () => seo("Calendario", "Calendario de visitas y mantenimientos en GESNOVA."),
   component: CalendarioPage,
 });
 

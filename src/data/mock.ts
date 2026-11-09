@@ -14,7 +14,7 @@ export const clientes = companies.map((n, i) => ({
 
 export const tecnicos = first.slice(0, 9).map((n, i) => ({
   id: "t" + (i + 1), nombre: n + " " + pick(last, i), especialidad: pick(["Climatización", "Electricidad", "Refrigeración", "Redes", "Plomería", "Ascensores"], i),
-  email: n.toLowerCase() + "@nexora.app", ordenes: 4 + ((i * 7) % 14), rendimiento: 68 + ((i * 11) % 30), estado: pick(["Disponible", "En campo", "En campo", "Licencia"], i),
+  email: n.toLowerCase() + "@gesnova.app", ordenes: 4 + ((i * 7) % 14), rendimiento: 68 + ((i * 11) % 30), estado: pick(["Disponible", "En campo", "En campo", "Licencia"], i),
 }));
 
 export const servicios = [
@@ -68,7 +68,7 @@ export const sucursales = [
 
 export const usuarios = [
   ["Lucía Benítez", "Administrador"], ["Martín Gómez", "Supervisor"], ["Sofía Fernández", "Técnico"], ["Diego Ruiz", "Técnico"], ["Paula Medina", "Administrativo"], ["Ricardo Duarte", "Solo lectura"],
-].map(([nombre, rol], i) => ({ id: "u" + i, nombre, email: String(nombre).split(" ")[0]!.toLowerCase() + "@nexora.app", rol, ultimoAcceso: day(-i), estado: i === 5 ? "Suspendido" : "Activo" }));
+].map(([nombre, rol], i) => ({ id: "u" + i, nombre, email: String(nombre).split(" ")[0]!.toLowerCase() + "@gesnova.app", rol, ultimoAcceso: day(-i), estado: i === 5 ? "Suspendido" : "Activo" }));
 
 export const actividades = Array.from({ length: 16 }, (_, i) => ({
   id: "a" + i, titulo: pick(["Visita técnica", "Llamada de seguimiento", "Envío de presupuesto", "Reunión con cliente", "Control de calidad", "Compra de repuestos"], i) + " — " + pick(companies, i * 2),

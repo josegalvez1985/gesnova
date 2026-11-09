@@ -4,7 +4,7 @@ import { tecnicos } from "@/data/mock";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/tecnicos")({
-  head: () => seo("Técnicos", "Equipo técnico en NEXORA."),
+  head: () => seo("Técnicos", "Equipo técnico en GESNOVA."),
   component: () => (
     <CrudPage
       storeKey="tecnicos" seed={tecnicos} title="Técnicos" entity="técnico"

@@ -5,7 +5,7 @@ import { fdate } from "@/lib/store";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/actividades")({
-  head: () => seo("Actividades", "Actividades y seguimiento en NEXORA."),
+  head: () => seo("Actividades", "Actividades y seguimiento en GESNOVA."),
   component: () => (
     <CrudPage
       storeKey="actividades" seed={actividades} title="Actividades" entity="actividad"

@@ -7,10 +7,10 @@ import { getSession, signIn } from "@/lib/auth";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Iniciar sesión — NEXORA" },
-      { name: "description", content: "Ingresá a NEXORA para gestionar clientes, órdenes de trabajo y mantenimientos." },
-      { property: "og:title", content: "Iniciar sesión — NEXORA" },
-      { property: "og:description", content: "Ingresá a tu panel de operaciones NEXORA." },
+      { title: "Iniciar sesión — GESNOVA" },
+      { name: "description", content: "Ingresá a GESNOVA para gestionar clientes, órdenes de trabajo y mantenimientos." },
+      { property: "og:title", content: "Iniciar sesión — GESNOVA" },
+      { property: "og:description", content: "Ingresá a tu panel de operaciones GESNOVA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -49,7 +49,7 @@ function LoginPage() {
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between overflow-hidden bg-sidebar p-10 lg:flex">
         <div className="flex items-center gap-2.5">
-          <div className="grid size-9 place-items-center rounded-lg bg-gradient-to-br from-sidebar-primary to-teal font-bold text-sidebar-primary-foreground">N</div>
+          <div className="grid size-9 place-items-center rounded-lg bg-gradient-to-br from-sidebar-primary to-teal font-bold text-sidebar-primary-foreground">G</div>
           <span className="font-bold tracking-[0.18em] text-sidebar-accent-foreground">{BRAND.name}</span>
         </div>
         <div>

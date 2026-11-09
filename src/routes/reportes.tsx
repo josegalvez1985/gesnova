@@ -6,7 +6,7 @@ import { money } from "@/lib/store";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/reportes")({
-  head: () => seo("Reportes", "Reportes e indicadores en NEXORA."),
+  head: () => seo("Reportes", "Reportes e indicadores en GESNOVA."),
   component: ReportesPage,
 });
 

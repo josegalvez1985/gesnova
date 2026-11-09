@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 export type Session = { name: string; email: string };
-const KEY = "nexora:session";
-const EVT = "nexora:session-change";
+const KEY = "gesnova:session";
+const EVT = "gesnova:session-change";
 
 export function getSession(): Session | null {
   try { const v = localStorage.getItem(KEY); return v ? JSON.parse(v) : null; } catch { return null; }

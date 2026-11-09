@@ -11,7 +11,6 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/app/AppShell";
 import { useSession } from "@/lib/auth";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
@@ -42,9 +41,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -82,7 +78,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "NEXORA — Gestión de operaciones y servicios" },
+      { title: "GESNOVA — Gestión de operaciones y servicios" },
       { name: "description", content: "Plataforma SaaS para gestionar clientes, órdenes de trabajo, mantenimientos, equipos y técnicos." },
     ],
     links: [
@@ -107,7 +103,7 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="es" suppressHydrationWarning>
       <head>
         <HeadContent />
-        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("nexora:theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("nexora:")===0){localStorage.setItem("gesnova:"+k.slice(7),localStorage.getItem(k));localStorage.removeItem(k)}});if(localStorage.getItem("gesnova:theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}` }} />
       </head>
       <body>
         {children}

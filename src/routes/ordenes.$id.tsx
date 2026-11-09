@@ -9,7 +9,7 @@ import { useCollection, fdate, money } from "@/lib/store";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/ordenes/$id")({
-  head: () => seo("Detalle de orden", "Detalle de orden de trabajo en NEXORA."),
+  head: () => seo("Detalle de orden", "Detalle de orden de trabajo en GESNOVA."),
   component: OrdenDetalle,
 });
 

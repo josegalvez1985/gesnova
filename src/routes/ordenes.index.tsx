@@ -5,7 +5,7 @@ import { fdate, money } from "@/lib/store";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/ordenes/")({
-  head: () => seo("Órdenes de trabajo", "Órdenes de trabajo en NEXORA."),
+  head: () => seo("Órdenes de trabajo", "Órdenes de trabajo en GESNOVA."),
   component: OrdenesPage,
 });
 

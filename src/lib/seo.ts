@@ -1,8 +1,8 @@
 export const seo = (title: string, description: string) => ({
   meta: [
-    { title: `${title} · NEXORA` },
+    { title: `${title} · GESNOVA` },
     { name: "description", content: description },
-    { property: "og:title", content: `${title} · NEXORA` },
+    { property: "og:title", content: `${title} · GESNOVA` },
     { property: "og:description", content: description },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },

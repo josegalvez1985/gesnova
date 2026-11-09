@@ -5,7 +5,7 @@ const listeners = new Map<string, Set<() => void>>();
 
 function read<T>(key: string, seed: T[]): T[] {
   try {
-    const raw = localStorage.getItem("nexora:" + key);
+    const raw = localStorage.getItem("gesnova:" + key);
     return raw ? JSON.parse(raw) : seed;
   } catch { return seed; }
 }
@@ -22,7 +22,7 @@ export function useCollection<T extends Row>(key: string, seed: T[]) {
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commit = useCallback((next: T[]) => {
-    localStorage.setItem("nexora:" + key, JSON.stringify(next));
+    localStorage.setItem("gesnova:" + key, JSON.stringify(next));
     listeners.get(key)?.forEach((f) => f());
   }, [key]);
 

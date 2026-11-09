@@ -3,7 +3,7 @@ import { PageHeader, Panel } from "@/components/app/PageHeader";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/productos")({
-  head: () => seo("Productos", "Productos en NEXORA."),
+  head: () => seo("Productos", "Productos en GESNOVA."),
   component: () => (
     <div>
       <PageHeader title="Productos" description="Módulo en construcción con datos de demostración." />
