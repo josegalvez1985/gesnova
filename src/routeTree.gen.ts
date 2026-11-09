@@ -17,6 +17,7 @@ import { Route as ConfiguracionRouteImport } from './routes/configuracion'
 import { Route as EmpresasRouteImport } from './routes/empresas'
 import { Route as EquiposRouteImport } from './routes/equipos'
 import { Route as InventarioRouteImport } from './routes/inventario'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as MantenimientoRouteImport } from './routes/mantenimiento'
 import { Route as ProductosRouteImport } from './routes/productos'
 import { Route as ProveedoresRouteImport } from './routes/proveedores'
@@ -65,6 +66,11 @@ const EquiposRoute = EquiposRouteImport.update({
 const InventarioRoute = InventarioRouteImport.update({
   id: '/inventario',
   path: '/inventario',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MantenimientoRoute = MantenimientoRouteImport.update({
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/empresas': typeof EmpresasRoute
   '/equipos': typeof EquiposRoute
   '/inventario': typeof InventarioRoute
+  '/login': typeof LoginRoute
   '/mantenimiento': typeof MantenimientoRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/empresas': typeof EmpresasRoute
   '/equipos': typeof EquiposRoute
   '/inventario': typeof InventarioRoute
+  '/login': typeof LoginRoute
   '/mantenimiento': typeof MantenimientoRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/empresas': typeof EmpresasRoute
   '/equipos': typeof EquiposRoute
   '/inventario': typeof InventarioRoute
+  '/login': typeof LoginRoute
   '/mantenimiento': typeof MantenimientoRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/equipos'
     | '/inventario'
+    | '/login'
     | '/mantenimiento'
     | '/productos'
     | '/proveedores'
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/equipos'
     | '/inventario'
+    | '/login'
     | '/mantenimiento'
     | '/productos'
     | '/proveedores'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/empresas'
     | '/equipos'
     | '/inventario'
+    | '/login'
     | '/mantenimiento'
     | '/productos'
     | '/proveedores'
@@ -240,6 +252,7 @@ export interface RootRouteChildren {
   EmpresasRoute: typeof EmpresasRoute
   EquiposRoute: typeof EquiposRoute
   InventarioRoute: typeof InventarioRoute
+  LoginRoute: typeof LoginRoute
   MantenimientoRoute: typeof MantenimientoRoute
   ProductosRoute: typeof ProductosRoute
   ProveedoresRoute: typeof ProveedoresRoute
@@ -307,6 +320,13 @@ declare module '@tanstack/react-router' {
       path: '/inventario'
       fullPath: '/inventario'
       preLoaderRoute: typeof InventarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mantenimiento': {
@@ -384,6 +404,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmpresasRoute: EmpresasRoute,
   EquiposRoute: EquiposRoute,
   InventarioRoute: InventarioRoute,
+  LoginRoute: LoginRoute,
   MantenimientoRoute: MantenimientoRoute,
   ProductosRoute: ProductosRoute,
   ProveedoresRoute: ProveedoresRoute,

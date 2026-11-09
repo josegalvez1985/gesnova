@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/app/AppShell";
+import { useSession } from "@/lib/auth";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -121,10 +123,19 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AppShell>
-        <Outlet />
-      </AppShell>
+      <Gate />
       <Toaster richColors position="top-right" />
     </QueryClientProvider>
   );
+}
+
+function Gate() {
+  const session = useSession();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const isLogin = path === "/login";
+  useEffect(() => { if (session === null && !isLogin) navigate({ to: "/login" }); }, [session, isLogin, navigate]);
+  if (isLogin) return <Outlet />;
+  if (!session) return <div className="min-h-screen bg-background" />;
+  return <AppShell><Outlet /></AppShell>;
 }
