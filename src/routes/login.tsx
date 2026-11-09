@@ -37,7 +37,7 @@ function LoginPage() {
     if (pass.length < 6) return setErr("La contraseña debe tener al menos 6 caracteres.");
     setLoading(true);
     setTimeout(() => {
-      const fallback = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      const fallback = (email.split("@")[0] ?? "").replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
       signIn({ name: name.trim() || fallback, email });
       navigate({ to: "/" });
     }, 500);
