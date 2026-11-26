@@ -86,18 +86,17 @@ export function AppShell({ children }: { children: ReactNode }) {
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:px-6">
-          <button className="rounded-md p-2 hover:bg-muted lg:hidden" onClick={() => setMobile(true)} aria-label="Abrir menú"><Menu className="size-5" /></button>
-          <form className="relative max-w-md flex-1" onSubmit={(e) => { e.preventDefault(); if (q.trim()) navigate({ to: "/clientes" }); }}>
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar clientes, órdenes, equipos…" className="h-9 w-full rounded-md border bg-card pl-9 pr-12 text-sm outline-none focus:ring-2 focus:ring-ring/30" />
-            <kbd className="absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground sm:block">⌘K</kbd>
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur md:px-6 lg:px-8">
+          <button className="rounded-md p-2 hover:bg-muted lg:hidden pointer-coarse:min-h-11 pointer-coarse:w-11" onClick={() => setMobile(true)} aria-label="Abrir menú de navegación"><Menu className="size-5" /></button>
+          <form className="relative max-w-md flex-1" onSubmit={(e) => { e.preventDefault(); }}>
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar…" aria-label="Buscar clientes, órdenes, equipos" className="h-9 w-full rounded-md border bg-card pl-9 pr-12 text-sm outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 pointer-coarse:min-h-11 pointer-coarse:text-base" />
           </form>
           <div className="ml-auto flex items-center gap-1">
-            <button onClick={toggle} className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Cambiar tema">{dark ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}</button>
+            <button onClick={toggle} className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:w-11" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}>{dark ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}</button>
             <DropdownMenu>
-              <DropdownMenuTrigger className="relative rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Notificaciones">
-                <Bell className="size-4.5" /><span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive ring-2 ring-background" />
+              <DropdownMenuTrigger className="relative rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:w-11" aria-label="Notificaciones (1 sin leer)">
+                <Bell className="size-4.5" /><span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive ring-2 ring-background" aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-80">
                 <DropdownMenuLabel>Notificaciones</DropdownMenuLabel><DropdownMenuSeparator />
@@ -107,8 +106,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
-              <DropdownMenuTrigger className="ml-1 flex items-center gap-2.5 rounded-md p-1 pr-2 hover:bg-muted">
-                <div className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-primary to-teal text-xs font-semibold text-primary-foreground">{initials(userName)}</div>
+              <DropdownMenuTrigger className="ml-1 flex items-center gap-2.5 rounded-md p-1 pr-2 hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:pl-2">
+                <div className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-primary to-teal text-xs font-semibold text-primary-foreground pointer-coarse:size-10">{initials(userName)}</div>
                 <div className="hidden text-left leading-tight md:block"><p className="text-sm font-medium">{userName}</p><p className="text-xs text-muted-foreground">{BRAND.role}</p></div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
