@@ -1,0 +1,423 @@
+# 🎓 Onboarding: Guía para Nuevos Developers
+
+Bienvenido a GESNOVA. Este documento te ayudará a entender la arquitectura, las mejores prácticas y cómo contribuir.
+
+---
+
+## 1️⃣ Primeros 15 minutos: Setup
+
+```bash
+# 1. Clonar y instalar
+git clone <repo>
+cd gesnova
+npm install
+
+# 2. Levantar dev server
+npm run dev
+
+# 3. Abrir en navegador
+# http://localhost:8080
+# Deberías ver el login (usuario/contraseña cualquier cosa)
+
+# 4. Verificar que funciona
+npm run build  # Debe terminar en ~450ms sin errores
+npm run lint   # Sin warnings en archivos clave
+```
+
+---
+
+## 2️⃣ Primeros 30 minutos: Arquitectura
+
+### Estructura de carpetas
+
+```
+gesnova/
+├── src/
+│   ├── routes/           # Páginas (file-based routing)
+│   │   ├── login.tsx
+│   │   ├── clientes.tsx  → Tablas/CRUD
+│   │   ├── reportes.tsx  → Gráficos (Recharts)
+│   │   └── ...
+│   ├── components/
+│   │   ├── ui/           # Componentes reutilizables (shadcn/ui)
+│   │   │   ├── button.tsx
+│   │   │   ├── input.tsx
+│   │   │   └── ...
+│   │   └── app/          # Componentes específicos de GESNOVA
+│   │       ├── AppShell.tsx    → Header + Sidebar
+│   │       ├── CrudPage.tsx    → Tabla/Tarjetas (reutilizable)
+│   │       └── ...
+│   ├── lib/
+│   │   ├── auth.ts       → Autenticación (localStorage hoy)
+│   │   ├── store.ts      → Estado global + mock
+│   │   └── utils.ts
+│   ├── data/
+│   │   └── mock.ts       → Datos de prueba
+│   └── styles.css        → Tokens de Tailwind
+├── RESPONSIVE.md         → Guía mobile-first
+├── ACCESIBILIDAD.md      → Guía WCAG 2.1 AA
+├── PERFORMANCE.md        → Guía de optimizaciones
+├── TESTING_GUIA.md       → Guía de testing (manual + automatizado)
+└── README.md
+```
+
+### Tech Stack
+
+| Tecnología | Versión | Propósito |
+|---|---|---|
+| **React** | 19 | UI framework |
+| **TanStack Start** | 1.168 | Full-stack + SSR |
+| **TanStack Router** | 1.170 | Routing file-based |
+| **Tailwind CSS** | 4 | Utility-first CSS |
+| **shadcn/ui** | Latest | Componentes Radix pre-estilizados |
+| **React Hook Form** | 7.71 | Formularios sin dependencias |
+| **Recharts** | 2.15 | Gráficos (lazy-loaded) |
+
+### Qué es cada cosa
+
+- **`CrudPage`** — Componente reutilizable para tablas/tarjetas. Recibe columnas, campos, acciones.
+- **`AppShell`** — Header + Sidebar. Maneja tema, notificaciones, usuario.
+- **Rutas (routes/)** — Cada archivo = una página. Importa CrudPage, pasa config.
+- **UI Components** — Botones, inputs, diálogos. Todos heredan foco visible + touch targets.
+
+---
+
+## 3️⃣ Primeros 60 minutos: Convenciones
+
+### 1. Responsive Design
+
+**Regla:** Mobile-first. Desktop es el default, agregar `md:` y `lg:` para crecer.
+
+```tsx
+// ❌ Malo: Desktop-first
+<div className="w-full md:w-1/2">
+
+// ✅ Bueno: Mobile-first
+<div className="w-full md:w-1/2">  // 100% móvil, 50% desde md
+
+// Touch targets
+<button className="h-9 pointer-coarse:h-11">
+  {/* 36px desktop, 44px móvil */}
+</button>
+```
+
+**Breakpoints:**
+- `sm: 640px` → Móvil grande
+- `md: 768px` → Tablet
+- `lg: 1024px` → Desktop (sidebar fijo)
+- `xl: 1280px` → Desktop grande
+
+**Ver:** `RESPONSIVE.md` antes de crear tabla/diálogo.
+
+### 2. Accesibilidad (Keyboard + Lector)
+
+**Regla:** Foco visible + nombres accesibles siempre.
+
+```tsx
+// ❌ Malo: Botón sin nombre
+<button><Menu /></button>
+
+// ✅ Bueno: aria-label
+<button aria-label="Abrir menú"><Menu /></button>
+
+// ❌ Malo: Foco invisible
+focus:ring-1 focus:ring-ring/30
+
+// ✅ Bueno: Foco 2px + offset
+focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+
+// ❌ Malo: Input sin etiqueta
+<input placeholder="Email" />
+
+// ✅ Bueno: Label o aria-label
+<label htmlFor="email">Email</label>
+<input id="email" />
+
+// O si no hay label:
+<input aria-label="Email" placeholder="Ingresá tu email" />
+```
+
+**Ver:** `ACCESIBILIDAD.md` para contraste, aria-*, checklist.
+
+### 3. Performance
+
+**Regla:** Lazy-load librerías grandes, tree-shake el resto.
+
+```tsx
+// ❌ Malo: Importar recharts siempre
+import { AreaChart } from "recharts";  // 570 KB
+
+// ✅ Bueno: Solo en /reportes (code-split automático)
+// En src/routes/reportes.tsx → Vite lo descarga bajo demanda
+import { AreaChart } from "recharts";
+
+// Verificar bundle
+npm run build
+# Buscar: "Some chunks > 500 kB" → revisar qué es
+```
+
+**Ver:** `PERFORMANCE.md` para bundle, checklist.
+
+### 4. Formularios (React Hook Form + Zod)
+
+```tsx
+import { useForm } from "react-hook-form";
+
+function MiFormulario() {
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    defaultValues: { email: "", name: "" }
+  });
+
+  return (
+    <form onSubmit={handleSubmit((data) => console.log(data))}>
+      <input
+        {...register("email", { required: "Email obligatorio" })}
+        aria-invalid={!!errors.email}
+        aria-describedby={errors.email ? "email-error" : undefined}
+      />
+      {errors.email && (
+        <p id="email-error" className="text-xs text-destructive">
+          {errors.email.message}
+        </p>
+      )}
+      <button type="submit">Guardar</button>
+    </form>
+  );
+}
+```
+
+---
+
+## 4️⃣ Antes de hacer tu primer PR
+
+### Checklist de Developer
+
+- [ ] Leíste `RESPONSIVE.md` (mobile-first, breakpoints, touch targets)
+- [ ] Leíste `ACCESIBILIDAD.md` (foco visible, aria-labels, contraste)
+- [ ] Tu código:
+  - [ ] `npm run build` → sin errores ni warnings
+  - [ ] `npm run lint` → sin errores
+  - [ ] Probado en 360px (DevTools) → sin scroll horizontal, diálogos OK
+  - [ ] Probado en 1920px → layout no se rompe
+  - [ ] Tabular por la página → foco visible en todo
+
+### Checklist de Testing
+
+Seguir `TESTING_GUIA.md`:
+
+```
+Responsive:
+- [ ] 360px: Acciones visibles, sin scroll, Guardar visible (si hay diálogo)
+- [ ] 768px: Responsive bien
+- [ ] 1920px: Tabla completa, padding alineado
+
+Accesibilidad:
+- [ ] Tab order lógico, foco visible (anillo 2px) en todo
+- [ ] Botones solo-ícono tienen aria-label
+- [ ] Errores vinculados con aria-describedby
+- [ ] DevTools Accesibilidad: sin ⚠️
+
+Performance:
+- [ ] npm run build: sin warnings sobre chunk size
+- [ ] DevTools 3G: LCP < 3s
+- [ ] Lighthouse Accessibility > 90
+
+No hay regresión:
+- [ ] Clientes, Órdenes, otras CRUD intactas
+- [ ] No se rompió nada que antes funcionaba
+```
+
+---
+
+## 5️⃣ Patrones Comunes
+
+### Crear una página CRUD (Clientes, Órdenes, etc.)
+
+```typescript
+// src/routes/clientes.tsx
+import { createFileRoute } from "@tanstack/react-router";
+import { CrudPage } from "@/components/app/CrudPage";
+import { clientes } from "@/data/mock";
+
+export const Route = createFileRoute("/clientes")({
+  head: () => ({ title: "Clientes" }),
+  component: () => (
+    <CrudPage
+      storeKey="clientes"
+      seed={clientes}
+      title="Clientes"
+      entity="cliente"
+      description="Empresas y particulares que contratan tus servicios."
+      searchKeys={["nombre", "email"]}
+      filterKey="estado"
+      filterOptions={["Activo", "Inactivo"]}
+      columns={[
+        { key: "nombre", label: "Nombre", className: "font-medium" },
+        { key: "email", label: "Email" },
+        { key: "estado", label: "Estado", badge: true },
+      ]}
+      fields={[
+        { key: "nombre", label: "Nombre", required: true },
+        { key: "email", label: "Email", type: "email", required: true },
+        { key: "estado", label: "Estado", type: "select", options: ["Activo", "Inactivo"] },
+      ]}
+    />
+  ),
+});
+```
+
+### Crear un componente custom con Accesibilidad
+
+```tsx
+function MiComponente() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      {/* Botón: si es solo ícono, aria-label */}
+      <button
+        aria-label="Abrir opciones"
+        onClick={() => setOpen(!open)}
+        className="rounded-md p-2 hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:w-11"
+      >
+        <Menu className="size-5" />
+      </button>
+
+      {/* Formulario: inputs con labels y aria-* */}
+      {open && (
+        <form onSubmit={(e) => e.preventDefault()}>
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            className="h-9 pointer-coarse:min-h-11 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-invalid={!!error}
+            aria-describedby={error ? "email-error" : undefined}
+          />
+          {error && <p id="email-error" className="text-xs text-destructive">{error}</p>}
+        </form>
+      )}
+    </>
+  );
+}
+```
+
+---
+
+## 6️⃣ Debugging
+
+### "No funciona en móvil pero sí en desktop"
+
+```
+1. DevTools F12 → Device Toolbar (Ctrl+Shift+M)
+2. Emular 360px
+3. Revisar:
+   - ¿Hay scroll horizontal? → Problema responsive
+   - ¿Se ven los botones? → Problema touch targets
+   - ¿El diálogo se corta? → Problema max-h-[90dvh]
+4. Ver RESPONSIVE.md sección "Problemas conocidos"
+```
+
+### "NVDA no lee mi botón"
+
+```
+1. Descargar NVDA: https://www.nvaccess.org/
+2. Verificar: ¿Tiene aria-label?
+   <button aria-label="Acción">...</button>
+3. Si es un dropdown/menú, revisar aria-haspopup, aria-expanded
+4. Ver ACCESIBILIDAD.md sección "aria-labels y nombres accesibles"
+```
+
+### "Bundle muy grande"
+
+```
+npm run build
+# Buscar: "Some chunks are larger than 500 kB"
+# Verificar: ¿Qué está en ese chunk?
+# Revisar: PERFORMANCE.md sección "Desglose del bundle"
+```
+
+---
+
+## 🔗 Referencias rápidas
+
+| Necesidad | Ver |
+|---|---|
+| "¿Cómo hago responsive?" | RESPONSIVE.md |
+| "¿Cómo hago accessible?" | ACCESIBILIDAD.md |
+| "¿Cómo optimizo performance?" | PERFORMANCE.md |
+| "¿Cómo testeo?" | TESTING_GUIA.md |
+| "¿Cómo hago un PR?" | TESTING_GUIA.md → Checklist PR |
+| "¿Tailwind?" | https://tailwindcss.com |
+| "¿shadcn/ui?" | https://ui.shadcn.com |
+| "¿React Hook Form?" | https://react-hook-form.com |
+| "¿TanStack Router?" | https://tanstack.com/router |
+
+---
+
+## 🚀 Tu primer commit
+
+```bash
+# 1. Crea rama
+git checkout -b feat/algo-nuevo
+
+# 2. Hazlo
+# Implementa tu feature
+
+# 3. Verifica
+npm run build
+npm run lint
+# Testea en DevTools 360px + 1920px
+# Tabula → foco visible
+
+# 4. Commit
+git add .
+git commit -m "Descripción clara del cambio"
+
+# 5. Push
+git push origin feat/algo-nuevo
+
+# 6. PR
+# Ir a GitHub, crear PR, agregar checklist de TESTING_GUIA.md
+```
+
+---
+
+## ❓ Preguntas frecuentes
+
+**P: ¿Dónde están los datos?**  
+R: `src/data/mock.ts`. Son arrays de objetos. En producción vendrán de una API.
+
+**P: ¿Cómo agriego un campo a un formulario?**  
+R: Editar `src/data/mock.ts` para agregar la propiedad, luego agregar a `fields` en la ruta.
+
+**P: ¿Cómo hago lazy-load de una librería grande?**  
+R: Vite ya lo hace por ruta. Si es dentro de una ruta, usar `React.lazy()` + `<Suspense>`.
+
+**P: ¿Cómo sé si mi PR está bien?**  
+R: Seguir checklist en TESTING_GUIA.md. Si pasa todos, está bien.
+
+**P: ¿Puedo usar `any` en TypeScript?**  
+R: No. Revisar lint con `npm run lint` — lo va a rechazar.
+
+**P: ¿Dónde aprendo más de Tailwind?**  
+R: https://tailwindcss.com + revisar código existente.
+
+---
+
+## 📞 Soporte
+
+- **Responsive/Móvil:** Ver `RESPONSIVE.md`
+- **Accesibilidad:** Ver `ACCESIBILIDAD.md`
+- **Performance:** Ver `PERFORMANCE.md`
+- **Testing:** Ver `TESTING_GUIA.md`
+- **Código existente:** Revisar `src/routes/clientes.tsx` como ejemplo
+- **Componentes UI:** Revisar `src/components/app/CrudPage.tsx`
+
+---
+
+**¡Bienvenido! 🎉**
+
+Lee `README.md` para más contexto, luego elige una tarea pequeña y hace un PR.
+
+Recuerda: **Mobile-first → Accesibilidad → Performance → Testing antes de PR.**
