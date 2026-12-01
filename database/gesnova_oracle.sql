@@ -1,27 +1,23 @@
--- GESNOVA - Creacion de la base de datos en Oracle 12c o superior
+-- GESNOVA - Creacion de la base de datos en Oracle APEX (Autonomous Database)
 --
--- Ejecutar en el servidor, conectado con el usuario dueno del esquema:
---
---   export NLS_LANG=AMERICAN_AMERICA.AL32UTF8
---   sqlplus usuario@servicio @gesnova_oracle.sql
---
--- En Windows: $env:NLS_LANG = "AMERICAN_AMERICA.AL32UTF8"
---
--- Si el usuario no existe, un DBA debe crearlo antes:
---
---   CREATE USER gesnova IDENTIFIED BY "<clave>" QUOTA UNLIMITED ON USERS;
---   GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE SEQUENCE, CREATE TRIGGER TO gesnova;
---
--- El script se detiene ante el primer error y devuelve un codigo de salida distinto de 0.
+-- Ejecutar en APEX: SQL Workshop > SQL Scripts > Upload > Run (Ejecutar).
+-- Se puede reejecutar: primero borra las 18 tablas y 6 vistas de GESNOVA y las vuelve a crear.
+-- Ojo: eso borra tambien los datos cargados. Los datos semilla se cargan al final.
 -- Si termina bien, en un esquema vacio la ultima consulta debe mostrar: 18 tablas, 6 vistas, 18 PK, 30 FK y 28 indices.
-WHENEVER SQLERROR EXIT SQL.SQLCODE ROLLBACK
-SET DEFINE OFF
 
--- Detiene el script antes de crear nada si los acentos llegarian corruptos.
+-- ===== Limpieza (permite reejecutar) =====
+
 BEGIN
-  IF UNISTR('\00E9') <> 'é' THEN
-    RAISE_APPLICATION_ERROR(-20001, 'Codificacion incorrecta: definir NLS_LANG=AMERICAN_AMERICA.AL32UTF8 y guardar este archivo en UTF-8.');
-  END IF;
+  FOR v IN (SELECT VIEW_NAME FROM USER_VIEWS
+            WHERE VIEW_NAME IN ('V_ORDENES', 'V_TECNICOS', 'V_MANTENIMIENTOS', 'V_INVENTARIO', 'V_CALENDARIO', 'V_RESUMEN_MENSUAL')) LOOP
+    EXECUTE IMMEDIATE 'DROP VIEW ' || v.VIEW_NAME;
+  END LOOP;
+  FOR t IN (SELECT TABLE_NAME FROM USER_TABLES
+            WHERE TABLE_NAME IN ('EMPRESAS', 'ROLES', 'CATEGORIAS', 'USUARIOS', 'SESIONES', 'SUCURSALES', 'TECNICOS', 'CLIENTES', 'PROVEEDORES',
+                                 'SERVICIOS', 'EQUIPOS', 'ORDENES_TRABAJO', 'MANTENIMIENTOS', 'PRODUCTOS', 'ACTIVIDADES', 'NOTIFICACIONES',
+                                 'BITACORA', 'GASTOS')) LOOP
+    EXECUTE IMMEDIATE 'DROP TABLE ' || t.TABLE_NAME || ' CASCADE CONSTRAINTS PURGE';
+  END LOOP;
 END;
 /
 
@@ -428,13 +424,42 @@ FULL OUTER JOIN (
   GROUP BY EMPRESA_ID, TRUNC(FECHA, 'MM')
 ) g ON g.EMPRESA_ID = i.EMPRESA_ID AND g.MES = i.MES;
 
+-- ===== Datos semilla =====
+
+INSERT INTO ROLES (NOMBRE) VALUES ('Administrador');
+INSERT INTO ROLES (NOMBRE) VALUES ('Supervisor');
+INSERT INTO ROLES (NOMBRE) VALUES ('Técnico');
+INSERT INTO ROLES (NOMBRE) VALUES ('Administrativo');
+INSERT INTO ROLES (NOMBRE) VALUES ('Solo lectura');
+
+INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Climatización');
+INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Electricidad');
+INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Refrigeración');
+INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Redes');
+INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Plomería');
+INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Ascensores');
+INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Ferretería');
+INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Consultoría');
+
+INSERT INTO EMPRESAS (NOMBRE_COMERCIAL) VALUES ('GESNOVA Demo');
+
+-- PASSWORD_HASH queda NULL a proposito: este archivo esta en git, la clave se asigna fuera del repo.
+INSERT INTO USUARIOS (EMPRESA_ID, ROL_ID, NOMBRE, USERNAME, EMAIL)
+SELECT e.EMPRESA_ID, r.ROL_ID, 'Administrador', 'admin', 'admin@gesnova.demo'
+FROM EMPRESAS e, ROLES r
+WHERE e.NOMBRE_COMERCIAL = 'GESNOVA Demo' AND r.NOMBRE = 'Administrador';
+
+COMMIT;
+
 -- ===== Comprobacion =====
 
-SELECT (SELECT COUNT(*) FROM USER_TABLES) AS TABLAS,
-       (SELECT COUNT(*) FROM USER_VIEWS) AS VISTAS,
-       (SELECT COUNT(*) FROM USER_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'P') AS PK,
-       (SELECT COUNT(*) FROM USER_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'R') AS FK,
+SELECT (SELECT COUNT(*) FROM USER_TABLES
+         WHERE TABLE_NAME IN ('EMPRESAS', 'ROLES', 'CATEGORIAS', 'USUARIOS', 'SESIONES', 'SUCURSALES', 'TECNICOS', 'CLIENTES', 'PROVEEDORES',
+                              'SERVICIOS', 'EQUIPOS', 'ORDENES_TRABAJO', 'MANTENIMIENTOS', 'PRODUCTOS', 'ACTIVIDADES', 'NOTIFICACIONES',
+                              'BITACORA', 'GASTOS')) AS TABLAS,
+       (SELECT COUNT(*) FROM USER_VIEWS
+         WHERE VIEW_NAME IN ('V_ORDENES', 'V_TECNICOS', 'V_MANTENIMIENTOS', 'V_INVENTARIO', 'V_CALENDARIO', 'V_RESUMEN_MENSUAL')) AS VISTAS,
+       (SELECT COUNT(*) FROM USER_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'P' AND CONSTRAINT_NAME LIKE 'PK%') AS PK,
+       (SELECT COUNT(*) FROM USER_CONSTRAINTS WHERE CONSTRAINT_TYPE = 'R' AND CONSTRAINT_NAME LIKE 'FK%') AS FK,
        (SELECT COUNT(*) FROM USER_INDEXES WHERE INDEX_NAME LIKE 'IX%' OR INDEX_NAME IN ('UQ_USUARIOS_EMAIL', 'UQ_USUARIOS_USERNAME')) AS INDICES
 FROM DUAL;
-
-EXIT
