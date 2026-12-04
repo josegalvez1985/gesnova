@@ -4,6 +4,14 @@ Panel de gestión de operaciones para empresas de servicios técnicos: clientes,
 
 > Versión de demostración: los datos y la sesión se guardan en el `localStorage` del navegador.
 
+## 📌 Estado actual
+
+Jose, 04/12/2026.
+
+- **Frontend:** demo con datos de `src/data/mock.ts` y sesión en `localStorage` (`src/lib/store.ts`, `src/lib/auth.ts`). **Todavía no consume la API.**
+- **Base de datos:** Oracle en Autonomous Database de [oracleapex.com](https://oracleapex.com), con APEX. Es el motor elegido. PostgreSQL, Supabase y Firebase Data Connect quedan descartados. Ver [docs/base-de-datos.md](docs/base-de-datos.md).
+- **Backend (API REST en ORDS):** escrito en [database/gesnova_api.sql](database/gesnova_api.sql), con 77 endpoints bajo `https://oracleapex.com/ords/gesnova/api/`. **Está en revisión: no se ejecutó ni se probó contra la base.** Ver [docs/api.md](docs/api.md).
+
 ## 🚀 Inicio rápido
 
 Requiere Node.js 18+.
@@ -76,8 +84,10 @@ Seguridad: Garantizada a nivel de BD + API
 - **[MEJORAS_RESUMEN.md](MEJORAS_RESUMEN.md)** — Qué cambió, por qué, impacto (para stakeholders)
 - **[DATABASE_AUDIT.md](DATABASE_AUDIT.md)** — Auditoría schema SQL vs frontend, tablas que faltan (nada), plan de integración
 - **[MULTITENANT_VERIFICACION.md](MULTITENANT_VERIFICACION.md)** — Verificación: Schema es 100% multi-tenant, isolación garantizada a nivel BD
-- **[FIREBASE_DATACONNECT_SETUP.md](FIREBASE_DATACONNECT_SETUP.md)** — Setup Firebase Data Connect: cargar schema, generar API REST automática (paso a paso)
-- **[MANUAL_USUARIO.md](MANUAL_USUARIO.md)** — Guía de acceso, login, funcionalidades
+- **[docs/base-de-datos.md](docs/base-de-datos.md)** — Modelo de datos en Oracle (APEX): tablas, vistas, claves foráneas, instalación
+- **[docs/api.md](docs/api.md)** — API REST en ORDS: URL base, login, permisos por rol, endpoints y claves JSON (escrita, pendiente de ejecutar)
+- **[FIREBASE_DATACONNECT_SETUP.md](FIREBASE_DATACONNECT_SETUP.md)** — **Descartado.** Firebase Data Connect no es el camino de la base; se conserva como historia
+- **[MANUAL_USUARIO.md](MANUAL_USUARIO.md)** — Guía de acceso, login, funcionalidades y diferencias con la API
 
 ### Convenciones del proyecto
 
@@ -225,6 +235,7 @@ Más: [PERFORMANCE.md](PERFORMANCE.md)
 | shadcn/ui | Latest | Componentes Radix pre-estilizados |
 | React Hook Form | 7.71 | Formularios sin dependencias |
 | Recharts | 2.15 | Gráficos (lazy-loaded) |
+| Oracle (APEX + ORDS) | Autonomous Database | Base de datos y API REST (escritas, pendientes de ejecutar) |
 
 ---
 
@@ -234,4 +245,4 @@ Ver [MANUAL_USUARIO.md](MANUAL_USUARIO.md) para arquitectura, login, notas de im
 
 ---
 
-**Última actualización:** 26 de noviembre de 2026 | [Ver cambios](MEJORAS_RESUMEN.md)
+**Última actualización:** 4 de diciembre de 2026 | [Ver cambios](MEJORAS_RESUMEN.md)

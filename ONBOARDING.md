@@ -71,6 +71,7 @@ gesnova/
 | **Tailwind CSS** | 4 | Utility-first CSS |
 | **shadcn/ui** | Latest | Componentes Radix pre-estilizados |
 | **React Hook Form** | 7.71 | Formularios sin dependencias |
+| **Oracle (APEX + ORDS)** | Autonomous Database | Base de datos y API REST (escritas, pendientes de ejecutar) |
 | **Recharts** | 2.15 | Gráficos (lazy-loaded) |
 
 ### Qué es cada cosa
@@ -386,7 +387,7 @@ git push origin feat/algo-nuevo
 ## ❓ Preguntas frecuentes
 
 **P: ¿Dónde están los datos?**  
-R: `src/data/mock.ts`. Son arrays de objetos. En producción vendrán de una API.
+R: `src/data/mock.ts`. Son arrays de objetos. Cuando el frontend se conecte, vendrán de la API de Oracle/ORDS, documentada en [docs/api.md](docs/api.md). Hoy la API está escrita y sin ejecutar.
 
 **P: ¿Cómo agriego un campo a un formulario?**  
 R: Editar `src/data/mock.ts` para agregar la propiedad, luego agregar a `fields` en la ruta.

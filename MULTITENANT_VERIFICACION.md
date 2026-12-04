@@ -139,25 +139,25 @@ Todas las vistas usan `empresa_id`:
 
 ```typescript
 // 1. Usuario login
-POST /api/auth/login
+POST auth/login
   { email: "admin@hotel.com", password: "..." }
-  → JWT: { uid, empresa_id: 1 }
+  → token de sesión (header X-Gesnova-Token); el servidor lo asocia a USUARIO_ID y EMPRESA_ID = 1
 
 // 2. Pedir clientes (con token)
-GET /api/clientes
-  Header: Authorization: Bearer JWT(empresa_id=1)
+GET clientes
+  Header: X-Gesnova-Token: <token>
   
 // 3. Backend verifica
-  - Extrae empresa_id=1 del JWT
+  - Extrae empresa_id=1 de la sesión (SESIONES → USUARIOS)
   - Query: SELECT * FROM clientes WHERE empresa_id=1
   - ✅ SOLO retorna clientes de Empresa A
 
 // 4. Intentar hack (inyectar empresa_id)
-GET /api/clientes?empresa_id=2
-  Header: Authorization: Bearer JWT(empresa_id=1)
+GET clientes?empresa_id=2
+  Header: X-Gesnova-Token: <token>
   
 // 5. Backend ignora parámetro
-  - SIEMPRE usa empresa_id del JWT, no del query
+  - SIEMPRE usa empresa_id de la sesión, no del query
   - Query: SELECT * FROM clientes WHERE empresa_id=1
   - ✅ SIGUE retornando solo Empresa A
   - ❌ Hack falla
@@ -182,9 +182,10 @@ GET /api/clientes?empresa_id=2
 
 ## 🛠️ Implementación backend necesaria
 
-**En TanStack Start (Nitro):**
+**Boceto descartado (TanStack Start con Nitro y Firebase).** La implementación real está en `database/gesnova_api.sql`: `PKG_API.SESION` toma la empresa de la sesión y cada paquete filtra por `EMPRESA_ID`. Ver [docs/api.md](docs/api.md).
 
 ```typescript
+// Boceto original (no se usa)
 // src/server.ts
 
 // Middleware: Extraer empresa_id del JWT
@@ -215,12 +216,12 @@ app.get('/api/:recurso', async (req, res) => {
 
 ## 📋 Checklist: Implementar SaaS
 
-- [ ] Setup Firebase Data Connect + PostgreSQL
-- [ ] Cargar schema SQL (gesnova_postgres.sql)
-- [ ] Crear endpoint `/api/auth/registro` (nueva empresa + admin)
-- [ ] Crear endpoint `/api/auth/login` (con JWT + empresa_id)
-- [ ] Implementar middleware: extraer empresa_id del JWT
-- [ ] Template en cada endpoint: `WHERE empresa_id = $1`
+- [ ] Setup Oracle APEX: ejecutar `gesnova_oracle.sql` y `gesnova_api.sql`
+- [ ] Cargar schema SQL (gesnova_oracle.sql)
+- [ ] Alta de empresa nueva: no está en la API; hoy se carga en la base (ver docs/api.md)
+- [x] Login en la API (`auth/login`, token en `X-Gesnova-Token`): escrito, pendiente de probar
+- [x] Empresa desde la sesión (`PKG_API.SESION`): escrito, pendiente de probar
+- [x] Filtro por `EMPRESA_ID` en cada consulta de los paquetes: escrito, pendiente de probar
 - [ ] Frontend Context: guardar empresa_id del token
 - [ ] Testing: Empresa A NO puede ver datos de Empresa B
 - [ ] Deploy con confianza ✅

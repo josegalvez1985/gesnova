@@ -1,5 +1,7 @@
 # 🔥 Setup Firebase Data Connect - Guía paso a paso
 
+> **Descartado (04/12/2026).** Firebase Data Connect no es el camino elegido para la base. La decisión es Oracle en oracleapex.com, con APEX y ORDS: ver [docs/base-de-datos.md](docs/base-de-datos.md) y [docs/api.md](docs/api.md). Esta guía se conserva como historia y no hay que seguirla.
+
 **Proyecto:** gesnova-9b2c2  
 **Objetivo:** Cargar schema PostgreSQL y generar API REST automáticamente
 

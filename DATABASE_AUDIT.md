@@ -103,29 +103,13 @@ ordenes               | ordenes_trabajo     | ✅ 1:1
 
 ## Plan: Pasar de Mock a BD Real
 
-### Fase 1: Setup SQL (Hoy)
-```bash
-# 1. Crear BD
-createdb -E UTF8 gesnova
+### Fase 1: Setup SQL (Oracle en APEX)
 
-# 2. Cargar schema
-psql -d gesnova -f database/gesnova_postgres.sql
+Ejecutar `database/gesnova_oracle.sql` y después `database/gesnova_api.sql` en APEX. Pasos en [docs/base-de-datos.md](docs/base-de-datos.md) y [docs/api.md](docs/api.md). El script de PostgreSQL sigue en el repo, pero ya no es el camino.
 
-# 3. Verificar
-psql -d gesnova -c "\dt"  # 18 tablas
-```
+### Fase 2: Backend + API (ORDS)
 
-### Fase 2: Backend + API (Próxima semana)
-```
-Crear endpoints CRUD en src/server.ts (Nitro)
-- GET /api/clientes
-- POST /api/clientes
-- PUT /api/clientes/:id
-- DELETE /api/clientes/:id
-... [igual para todas las entidades]
-
-Usar Prisma o Drizzle ORM → generar tipos TypeScript automáticamente
-```
+Hecho en `database/gesnova_api.sql`, en vez de `src/server.ts` con Nitro: 77 endpoints bajo `https://oracleapex.com/ords/gesnova/api/` (por ejemplo, `GET clientes`, `POST clientes`, `PUT clientes/:id`, `DELETE clientes/:id`). Escrito, pendiente de ejecutar y probar. Ver [docs/api.md](docs/api.md).
 
 ### Fase 3: Conectar Frontend (2 semanas)
 ```
@@ -136,11 +120,16 @@ Reemplazar mock.ts (localStorage) por React Query (fetch desde API)
 ```
 Usar tabla usuarios + sesiones
 Implementar password hashing, tokens, permisos por rol
+(Escrito en la API, pendiente de probar: SHA-256 con sal en vez de Argon2id o bcrypt, token en el header `X-Gesnova-Token`, permisos por rol. Ver docs/api.md.)
 ```
 
 ---
 
-## Decisión: ¿PostgreSQL o Supabase?
+## Decisión: Oracle (APEX) con ORDS
+
+Se eligió Oracle en oracleapex.com (Autonomous Database, con APEX y ORDS), confirmado por Jose el 04/12/2026. PostgreSQL, Supabase y Firebase Data Connect quedaron descartados. Lo que sigue es la comparación previa a la decisión, que se conserva como historia.
+
+### Alternativas evaluadas (historia)
 
 ### PostgreSQL Local
 ✅ Control total  
@@ -166,7 +155,7 @@ Implementar password hashing, tokens, permisos por rol
 
 ✅ **El schema SQL es PERFECTO.** Cubre 100% del frontend, está bien normalizando, incluye auditoría y auth.
 
-**Próximo paso:** Elige PostgreSQL o Supabase, levanta la BD, e integra con TanStack Start backend.
+**Próximo paso:** ejecutar `gesnova_oracle.sql` y `gesnova_api.sql` en APEX, probar la API y después conectar el frontend.
 
 ¿Comenzamos?
 
@@ -174,10 +163,10 @@ Implementar password hashing, tokens, permisos por rol
 
 ## Checklist para comenzar BD real
 
-- [ ] Decidir PostgreSQL vs Supabase
-- [ ] Setup inicial (crear DB, cargar schema)
-- [ ] Crear `/src/lib/db.ts` (pool de conexiones)
-- [ ] Generar tipos TypeScript desde schema (Prisma/Drizzle)
-- [ ] Crear endpoints CRUD básicos en `src/server.ts`
+- [x] Decidir la base: Oracle (APEX) con ORDS
+- [ ] Setup inicial (ejecutar `gesnova_oracle.sql` y `gesnova_api.sql` en APEX)
+- [ ] Cliente HTTP en el frontend hacia la API (reemplaza `/src/lib/db.ts`, que no aplica con ORDS)
+- [ ] Tipos TypeScript para las respuestas de la API (ver docs/api.md, sección 6)
+- [x] Endpoints CRUD en ORDS (`database/gesnova_api.sql`): escritos, pendientes de probar
 - [ ] Reemplazar `src/data/mock.ts` por React Query
 - [ ] Testing contra BD real

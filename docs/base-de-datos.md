@@ -1,24 +1,23 @@
 # GESNOVA: modelo de base de datos
 
-Diseño de la base de datos, derivado de las pantallas y formularios del frontend: 18 tablas y 6 vistas. El funcionamiento previsto del login está en [MANUAL_USUARIO.md](../MANUAL_USUARIO.md). Hay dos scripts equivalentes; se ejecuta solo el del motor elegido:
+Diseño de la base de datos, derivado de las pantallas y formularios del frontend: 18 tablas y 6 vistas. El funcionamiento previsto del login está en [MANUAL_USUARIO.md](../MANUAL_USUARIO.md).
 
-- Oracle 12c o superior: [database/gesnova_oracle.sql](../database/gesnova_oracle.sql)
-- PostgreSQL 11 o superior: [database/gesnova_postgres.sql](../database/gesnova_postgres.sql)
+**Motor elegido: Oracle**, en Autonomous Database de [oracleapex.com](https://oracleapex.com), con APEX y ORDS. Decisión confirmada por Jose el 04/12/2026. Los scripts son:
+
+- [database/gesnova_oracle.sql](../database/gesnova_oracle.sql): tablas, vistas y datos semilla (Oracle 12c o superior).
+- [database/gesnova_api.sql](../database/gesnova_api.sql): paquetes PL/SQL y módulo ORDS. Ver [api.md](api.md).
+
+PostgreSQL, Supabase y Firebase Data Connect quedaron descartados. [database/gesnova_postgres.sql](../database/gesnova_postgres.sql) sigue en el repo como referencia, pero no es el camino elegido.
 
 ## 1. Cómo ejecutar en el servidor
 
-Copiar el archivo al servidor y ejecutarlo. Ambos se detienen ante el primer error y terminan mostrando una comprobación que, en un esquema vacío, debe dar 18 tablas, 6 vistas, 18 PK, 30 FK y 28 índices.
+Ejecutar `gesnova_oracle.sql` en APEX. Se detiene ante el primer error y termina mostrando una comprobación que, en un esquema vacío, debe dar 18 tablas, 6 vistas, 18 PK, 30 FK y 28 índices. Después se ejecuta `gesnova_api.sql`, con los pasos de [api.md](api.md).
 
-Los scripts crean solo la estructura y la base queda sin datos. Antes de usar la aplicación hay que cargar al menos una fila en `EMPRESAS` y los valores de `ROLES` y `CATEGORIAS`, porque `USUARIOS`, `TECNICOS`, `SERVICIOS`, `EQUIPOS` y `PROVEEDORES` dependen de ellas.
+El script de Oracle crea la estructura y carga datos semilla: los 5 roles, 8 categorías, una empresa `GESNOVA Demo` y el usuario `admin`, que no tiene contraseña definitiva. `USUARIOS`, `TECNICOS`, `SERVICIOS`, `EQUIPOS` y `PROVEEDORES` dependen de `EMPRESAS`, `ROLES` y `CATEGORIAS`.
 
-**Oracle**, conectado con el usuario dueño del esquema. El encabezado del script indica cómo crear ese usuario y qué permisos necesita. Si `NLS_LANG` no está definido, el script se detiene antes de crear nada, porque los acentos se guardarían corruptos.
+**Oracle (APEX).** En SQL Workshop > SQL Scripts > Upload, subir el archivo y ejecutarlo con **Run**. El script se puede reejecutar: borra sus tablas y vistas antes de crearlas, así que también borra los datos cargados.
 
-```sh
-export NLS_LANG=AMERICAN_AMERICA.AL32UTF8
-sqlplus usuario@servicio @gesnova_oracle.sql
-```
-
-**PostgreSQL.** Corre en una transacción: si algo falla, no queda nada creado.
+**PostgreSQL (no es el camino elegido).** Corre en una transacción: si algo falla, no queda nada creado.
 
 ```sh
 createdb -E UTF8 gesnova
@@ -36,7 +35,7 @@ psql -d gesnova -v ON_ERROR_STOP=1 -f gesnova_postgres.sql
 | Categorías | Tabla `CATEGORIAS` compartida | La misma lista se repite en técnicos, servicios, equipos y proveedores. |
 | Datos calculados | Vistas (sección 4) | "Órdenes activas", "Stock bajo" y "Vencido" se calculan, no se escriben a mano. |
 | Índices en FK | Un índice por cada FK | Oracle y PostgreSQL no los crean solos; sin ellos, las uniones y los borrados en la tabla padre son lentos, y en Oracle además hay bloqueos. |
-| Contraseñas | `PASSWORD_HASH` y `PROVISORIA_HASH` por separado | Nunca se guarda la contraseña en claro; el hash lo genera el backend. Al estar separadas, pedir una provisoria no invalida la contraseña vigente. |
+| Contraseñas | `PASSWORD_HASH` y `PROVISORIA_HASH` por separado | Nunca se guarda la contraseña en claro; el hash lo genera la API (`PKG_AUTH`, en `database/gesnova_api.sql`). Al estar separadas, generar una provisoria no toca la contraseña vigente. La excepción es el restablecimiento del administrador (`POST usuarios/:id/provisoria`), que sí deja `PASSWORD_HASH` en nulo. |
 | Usuario y email | Ambos únicos en todo el sistema, sin distinguir mayúsculas | El login acepta cualquiera de los dos, sin indicar empresa. El usuario no admite `@`, para distinguirlo de un correo. |
 | Sesiones | Tabla `SESIONES`, con el hash del token | Permite cerrar las sesiones de un usuario desde el servidor. Una filtración de la tabla no expone tokens utilizables. |
 
@@ -140,7 +139,7 @@ Todas las tablas operativas tienen además `EMPRESA_ID` → `EMPRESAS`, con borr
 
 ## 6. Borrar todo y empezar de nuevo
 
-**Elimina todas las tablas y sus datos, sin vuelta atrás.** Solo sirve para volver a crear la base desde cero. Las tablas se borran con sus identity, índices y triggers.
+**Elimina todas las tablas y sus datos, sin vuelta atrás.** Solo sirve para volver a crear la base desde cero. Las tablas se borran con sus identity, índices y triggers. Si ya se ejecutó `gesnova_api.sql`, sus paquetes `PKG_*` dependen de estas tablas y quedan inválidos: para reconstruir, volver a ejecutar `gesnova_oracle.sql` y después `gesnova_api.sql`.
 
 **Oracle:**
 
@@ -189,3 +188,7 @@ El frontend todavía no tiene estas funciones, así que no hay tablas para ellas
 - Entradas y salidas de stock, y repuestos usados en cada orden.
 - Facturas y presupuestos.
 - Notas, adjuntos e historial de cada orden.
+
+## 8. API REST
+
+La API está en [database/gesnova_api.sql](../database/gesnova_api.sql) y su documentación en [api.md](api.md): URL base, autenticación, permisos por rol, endpoints, claves JSON de cada recurso e instalación en APEX. Son paquetes PL/SQL (`PKG_API`, `PKG_AUTH`, `PKG_GENERAL` y uno por tabla) expuestos con ORDS en `https://oracleapex.com/ords/gesnova/api/`. Está escrita y pendiente de ejecutar y probar.
