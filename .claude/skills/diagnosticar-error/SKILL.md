@@ -1,54 +1,52 @@
 ---
 name: diagnosticar-error
-description: Diagnóstico sistemático de un error en este sistema — ubicar si está en el despliegue, la caché del navegador, el front, la red/CORS, ORDS o el paquete PL/SQL — antes de corregir. Usar cuando Jose diga "no funciona", "da error", "no se ve", "no guarda", "me saca del login" o pegue un mensaje ORA-/HTTP. Versión de este repo de debugging-systematic.
+description: Diagnóstico sistemático de un error en GESNOVA — ubicar si está en el front, la sesión, el proxy /api/ords, el build, la red, ORDS o el paquete PL/SQL — antes de corregir. Usar cuando Jose diga "no funciona", "da error", "no se ve", "no guarda", "me saca del login" o pegue un mensaje ORA-/HTTP. Versión de este repo de debugging-systematic.
 ---
 
 # Diagnosticar un error
 
 Primero ubicar la capa; después corregir. No proponer un arreglo sin evidencia de la causa.
 
-## 0. ¿Está desplegado lo que creemos?
+## 0. ¿De qué capa hablamos?
 
-Antes que nada: el código del que hablamos, ¿llegó a producción?
-- `git log origin/main --oneline -5` y `gh run list --limit 5`: ¿se pusheó? ¿el run terminó
-  en verde?
-- ¿El `.sql` que el front necesita se corrió en APEX? (Solo Jose lo sabe: preguntar.)
-- Recarga forzada; la caché persistida de React Query puede servir datos con forma vieja
-  (¿hace falta subir `CACHE_BUSTER`?).
+- **Front → proxy → ORDS**: las pantallas llaman a `/api/ords/*` (`src/lib/api.ts`); la ruta
+  de servidor `src/routes/api/ords/$.ts` reenvía a `ORDS_URL`. La sesión vive en
+  `sessionStorage`/`localStorage` (`gesnova:session`, `src/lib/auth.ts`).
+- **Backend**: `database/*.sql` corridos a mano en APEX. ¿Se corrió el script? ¿En qué orden?
+  (Solo Jose lo sabe: preguntar.)
 
 ## 1. Reproducir
 
-Pantalla, usuario (¿tiene permisos?), datos, pasos, celular/escritorio, sitio o APK.
-Pedir el mensaje exacto, el status HTTP y, si se puede, la pestaña Red de DevTools (en el APK,
-`chrome://inspect`, ver `APK.md`).
+Pantalla, rol del usuario, datos, pasos, celular o escritorio, claro u oscuro. Pedir el mensaje
+exacto, el status HTTP y, si hay red, la pestaña Red de DevTools.
 
 ## 2. Mapa de síntomas frecuentes
 
 | Síntoma | Capa probable | Dónde mirar |
 | --- | --- | --- |
-| "Token invalido o expirado" con un login recién hecho | ORDS | Falta `ORDS.DEFINE_PARAMETER` del header en ese handler |
-| 403 al guardar en pantalla nueva | Permisos | Página sin alta en Crear páginas o sin permisos en Roles de páginas |
-| 404 en un endpoint | Despliegue backend | El `.sql` no se corrió, o un re-run de `auth.sql` viejo borró handlers |
-| 405 en una ruta nueva (`POST modulo/accion`) | Despliegue backend | El `.sql` no se corrió: ORDS la toma como `modulo/:id`, que no tiene ese método (pasó con `facilitadores/firma-foto`, 25/11/2026) |
-| `Cannot read properties of undefined` al abrir una pantalla, sobre todo tras subir `CACHE_BUSTER` | Front | Se decide con `isLoading` en vez de esperar `data`: README → *Sesión y datos en el dispositivo* |
-| `[ERROR] PKG_… quedo INVALID` al correr un `.sql` | PL/SQL | `user_errors` que imprime el script; uno típico: un `BOOLEAN` dentro de un SQL |
-| Error de CORS solo en producción/APK | ORDS | Preflight `OPTIONS` del template; en dev pasa por el proxy y no se ve |
-| 500 genérico de ORDS | PL/SQL | Error no capturado; ver `backend/README.md` → *Si Auditoría responde el 500 genérico* |
-| 200 con `success:false` | `p_error` | `STATUS_LINE` después de `MIME_HEADER` |
-| ORA-12704 | SQL | `UNISTR` en un `UNION` sin `TO_CHAR` |
-| ORA-04084 | Trigger | Asigna `:NEW` en DELETE |
-| ORA-01400 en la PK | Tabla | Sin identity/trigger para el id |
-| Pantalla revienta tras un cambio de forma de datos | Caché | `CACHE_BUSTER` sin subir |
-| Página corrida de costado en celular | CSS | Grilla sin `grid-cols-1` de base |
-| Texto ilegible en oscuro sobre gradiente | Tema | `--primary-foreground` en vez de `--on-brand` |
-| Sitio no responde en www ni en github.io | DNS/Pages | `DESPLIEGUE.md` → *El bucle de redirecciones* |
-| El teléfono no cambia tras pushear | APK/caché | `README.md` → *Si pusheaste y el teléfono no cambia* |
+| 502 "No se pudo conectar…" / 504 "tardó demasiado" | Proxy | `src/routes/api/ords/$.ts` no llega a ORDS: `ORDS_URL`, red o ORDS caído |
+| 400 "Ruta inválida" | Proxy | La ruta pedida tiene `.`, `..`, `\`, `?` o `#` en un segmento |
+| Todo error llega como 200 con `{"error"}` | ORDS | `OWA_UTIL.STATUS_LINE` no fija el status (pendiente de confirmar en vivo) |
+| Pantalla en blanco / "Not found" en una ruta nueva | Router | `routeTree.gen.ts` sin regenerar: correr `npm run dev` o `npm run build` |
+| Error de hidratación / `localStorage is not defined` | SSR | Acceso a `window`/`localStorage` fuera de `useEffect` (TanStack Start renderiza en el servidor) |
+| Página corrida de costado en celular | CSS | Tabla sin la versión en tarjetas bajo `md`, o ancho fijo |
+| 401 "Sesión no iniciada" | API | Falta el header `X-Gesnova-Token` |
+| 401 "Sesión vencida o inválida" | API | Token vencido (8 h / 30 días) o sesión cerrada por cambio de contraseña o suspensión |
+| 403 "Tenés que definir tu contraseña…" | API | Sesión con contraseña provisoria: falta `POST auth/clave` |
+| 403 "Tu rol no permite modificar datos" | API | Rol fuera de la lista blanca de `PKG_API.SESION` |
+| 400 "No existe en … el id …" | API | `PKG_API.PROPIO`: la referencia es de otra empresa o no existe |
+| 404 en un endpoint | Despliegue backend | `gesnova_api.sql` no se corrió, o el handler no está en el módulo |
+| 409 "Ya existe…" / "tiene registros asociados" | Datos | Único por empresa o FK hija (`ERROR_HTTP`) |
+| 429 | Concurrencia | `ORA-00054`: otro pedido bloquea la fila |
+| 500 "Error interno (ORA-…)" | PL/SQL | Error no traducido por `ERROR_HTTP`: buscar el código |
+| Verificación final con objetos inválidos | PL/SQL | `USER_ERRORS` del paquete |
+| Tablas vacías después de correr un script | Script | Se reejecutó `gesnova_oracle.sql`, que borra y recrea todo |
 
 ## 3. Hipótesis y evidencia
 
 Listar hipótesis ordenadas por probabilidad, con la evidencia a favor y en contra de cada una
-y qué prueba (de solo lectura) la descarta. Leer el código de las dos puntas: `src/lib/<tabla>.ts`
-y el handler + paquete en `backend/<tabla>.sql`.
+y qué prueba (de solo lectura) la descarta. Leer las dos puntas: la pantalla de `src/` y el
+paquete en `database/gesnova_api.sql`.
 
 ## 4. Entregar
 

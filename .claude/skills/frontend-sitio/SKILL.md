@@ -1,69 +1,72 @@
 ---
 name: frontend-sitio
-description: Convenciones del sitio (src/) — TanStack Start/Router, React 19, React Query, Tailwind 4, Radix, marca y temas, responsive, reportes con Excel/PDF, permisos en pantalla. Usar al diseñar, crear, modificar o revisar cualquier pantalla o componente. Reemplaza, para este repo, a react-development/typescript-engineering/responsive-design/modern-ui-ux/accessibility-audit.
+description: Convenciones del frontend de GESNOVA (src/) — TanStack Start/Router, React 19, Tailwind 4, shadcn/Radix, CrudPage, datos de la API ORDS vía proxy, sesión y roles, marca y temas, responsive y accesibilidad. Usar al diseñar, crear, modificar o revisar cualquier pantalla o componente. Reemplaza, para este repo, a react-development/typescript-engineering/responsive-design/modern-ui-ux/accessibility-audit.
 ---
 
-# Sitio web: convenciones
+# Frontend: convenciones
 
-Fuente de verdad: `README.md` (secciones citadas). Esta skill es el resumen operativo.
+Fuentes de verdad: `ONBOARDING.md`, `RESPONSIVE.md`, `ACCESIBILIDAD.md`, `PERFORMANCE.md`.
+Esta skill es el resumen operativo.
 
 ## Estructura
 
 | Qué | Dónde |
 | --- | --- |
-| Pantallas (rutas por archivo) | `src/routes/<ruta>.index.tsx`, `<ruta>.$id.tsx`, `<ruta>.nueva.tsx` |
-| Contrato con el backend de cada tabla | `src/lib/<tabla>.ts` (`authFetch`, mapeo snake_case → camelCase, `keys…`) |
-| Piezas de listados y formularios | `components/admin-ui.tsx` (`Buscador`, `Cargando`, `Fallo`, `Pastillas`, `BotonPrimario`…) |
-| Fichas con secciones/pestañas | `components/ficha-ui.tsx` |
-| Catálogos de un nombre (o con padre) | `components/catalogo-nombre.tsx` |
-| Grilla tipo APEX (solo Pre-horarios y Postulaciones) | `components/grilla-editable.tsx` |
-| Excel / PDF | `boton-excel.tsx`, `lib/excel*.ts`, `lib/pdf-*.ts` |
-| Menú y descripciones | `lib/navegacion.ts` (`PANTALLAS`, `ICONOS_MENU`) |
-| Temas | `src/styles.css`, `lib/theme.tsx` |
-| Caché persistida | `lib/query-persist.ts` (`CACHE_BUSTER`) |
+| Pantallas (rutas por archivo) | `src/routes/<ruta>.tsx`, `ordenes.index.tsx` + `ordenes.$id.tsx` |
+| Layout, menú lateral, header | `components/app/AppShell.tsx`, menú en `components/app/nav.ts` (`NAV`) |
+| Listado + alta/edición genérico | `components/app/CrudPage.tsx` (`CrudPage`, `EntityForm`, tipos `Field`, `Column`) |
+| Encabezado de página, estados | `components/app/PageHeader.tsx`, `StatusBadge.tsx` |
+| Componentes base | `components/ui/*` (shadcn sobre Radix) |
+| Proxy a ORDS (sin CORS) | `routes/api/ords/$.ts` → `ORDS_URL` (por defecto `https://oracleapex.com/ords/gesnova/api`) |
+| Cliente HTTP | `lib/api.ts` (`api()`, `ApiError`, `mensajeError`; 401 → `/login`, 403 provisoria → `/cambiar-clave`) |
+| Hooks de datos (React Query) | `lib/queries.ts` (`useLista`, `useDetalle`, `useConsulta`, `useCrud`, `useOpciones`, `useLogin`…) |
+| Sesión y roles | `lib/auth.ts` (`useSession`: `undefined` mientras hidrata; `usePermisos`: `canWrite`, `isAdmin`) |
+| Cambio de contraseña / provisoria | `routes/cambiar-clave.tsx`, `components/app/ClaveProvisoriaDialog.tsx` |
+| Formatos y constantes | `lib/format.ts` (`money`, `fdate`, `haceCuanto`…), `lib/constantes.ts` |
+| `<head>` por ruta | `seo(título, descripción)` de `lib/seo.ts` |
+| Marca y temas | `lib/brand.ts`, `src/styles.css` (tokens oklch, claro y `.dark`) |
 
-`src/routeTree.gen.ts` es generado: no se edita. `mobile/` no se compila: no se toca.
+`src/routeTree.gen.ts` es generado: no se edita.
 
-## Reglas de diseño (README → *Pasar una página de APEX al sitio*, *Pantallas*, *Marca y temas*)
+## Pantalla CRUD nueva
 
-- **Moderno, no copia de APEX**: listados en tarjetas, buscador sin tildes ni mayúsculas,
-  filtros en pastillas con `flex-wrap` (nunca scroll horizontal).
-- **Sin `max-w-*` que encierre la página**; columnas por breakpoint. **Toda grilla lleva
-  `grid-cols-1` de base**: `grid grid-cols-1 gap-3 md:grid-cols-2`.
-- Radios: campos, selectores y botones `rounded-xl`; tarjetas y diálogos `rounded-2xl`;
-  `rounded-full` **solo** pastillas, insignias, avatares y botones de ícono.
-- Primario = navy de la marca, no el rojo. Texto sobre gradientes de marca: `--on-brand`
-  (blanco siempre), no `--primary-foreground`. Si cambia un `--background`, actualizar
-  `COLOR_BARRA` en `lib/theme.tsx`.
-- Probar en claro y oscuro; una paleta solo cambia color.
-- Botones fijos (`fixed`) dejan lugar al final de la lista (`pb-16 lg:pb-32`).
+Una ruta con `CrudPage`: `resource` (el recurso de la API), `title`, `entity`, `description`,
+`searchKeys`, `filterKey` + `filterOptions`, `columns` (claves snake_case de la API; `badge`
+para estados) y `fields` (`type`: `text`, `email`, `number`, `date`, `select`, `textarea`;
+`required`, `full`, `hint`; `options` como texto o `{value,label}` de `useOpciones`; `blank`
+para la opción vacía). `admin` exige rol Administrador para escribir. Modelo:
+`src/routes/clientes.tsx`. Agregar la entrada en `NAV`.
+
+## Reglas de diseño
+
+- **Mobile-first**: bajo `md` (768px) las tablas pasan a tarjetas; sin scroll horizontal en
+  360px. Contenido con `max-w-[1400px]` y padding alineado con el header (`lg:px-8`).
+- **Táctil**: botones, inputs y selectores ≥ 44px con `pointer-coarse:min-h-11`.
+- **Diálogos**: `max-h-[90dvh]`, cabecera y pie fijos, cuerpo con scroll (el botón Guardar
+  siempre visible con el teclado abierto).
+- Colores solo por tokens (`bg-primary`, `text-muted-foreground`, `success`, `warning`…), nunca
+  hex sueltos; probar en claro y oscuro.
+- Textos en español con voseo ("Ingresá", "Tenés"), como el resto de la app.
 
 ## Comportamiento
 
-- **Permisos**: los botones siguen las banderas de la página (sin insertar no hay "Nuevo").
-  Un modal o diálogo no tiene permisos propios: usa los de su página.
-- **Todo reporte con detalle lleva botón Excel**, que baja todo lo filtrado (junta las
-  páginas), y su tabla se ordena y filtra por columna, con marcos verticales.
-- **Estados**: carga, error (con reintento), vacío (que diga qué hacer), éxito (`toast`),
-  sin permiso, sin conexión.
-- **Ubicación en cascada**: se elige el nivel más bajo; el resto lo deriva el backend.
-- Si cambia la forma de datos que React Query persiste → subir `CACHE_BUSTER`.
-- **Esperar `data`, no `isLoading`**: mientras se restaura la caché, `isLoading` es `false` sin
-  datos. `error ? Fallo : !data ? Cargando : <Form inicial={data}/>`; nunca `data!` ni
-  `data ?? vacio()` para un registro que existe (README → *Sesión y datos en el dispositivo*).
-- **Archivos en Cloudinary**: `subirACloudinary` de `lib/cloudinary.ts` con la ruta de firma del
-  módulo; en una ficha que se guarda entera, el enlace viaja solo si cambió, con el anterior
-  (patrón de la foto carnet: `backend/README.md` → *Cloudinary*).
-- Pantalla nueva: descripción en `PANTALLAS`; **el ícono de menú no se toca** (uno nuevo se
-  propone y se agrega solo con el sí de Jose, como línea nueva al final).
+- **Estados**: carga, error (con reintento), vacío (que diga qué hacer), éxito (`sonner`).
+- **SSR**: nada de `window`/`localStorage` fuera de `useEffect`; respetar el `undefined` de
+  `useSession`.
+- **Roles**: los botones de escritura siguen `usePermisos`; "Solo lectura" no ve Nuevo,
+  Editar ni Eliminar. El control real está en el backend.
+- **API**: siempre por `lib/api.ts` / `lib/queries.ts`, nunca `fetch` directo a ORDS; claves
+  y formatos de `docs/api.md`; mostrar el `error` que devuelve; nunca enviar `empresa_id`.
+  `npm run dev` pega al ORDS real: no hay ambiente de prueba.
+- Recharts solo en `/` y `/reportes`; no importarlo en pantallas que no grafican.
 
-## Accesibilidad mínima
+## Accesibilidad mínima (WCAG 2.1 AA)
 
-Contraste AA en las 22 combinaciones, foco visible, objetivos táctiles ≥ 44px, `label`
-asociado a cada campo, diálogos Radix (foco atrapado y `Esc`), íconos solos con
-`aria-label`.
+Foco `ring-2 ring-offset-2` visible, `aria-label` en botones de solo ícono, `label` asociado
+a cada campo, errores con `aria-invalid` + `aria-describedby`, filtros con `aria-pressed`,
+conteos con `aria-live="polite"`, tablas con `<caption className="sr-only">`, contraste
+≥ 4.5:1 en texto.
 
 ## Ver también
 
-- La skill `frontend-design:frontend-design` para dirección estética cuando se rediseña.
-- `GUIA_FORMULARIOS.md` para los Formularios 1, 2 y 3.
+La skill `frontend-design:frontend-design` para dirección estética cuando se rediseña.

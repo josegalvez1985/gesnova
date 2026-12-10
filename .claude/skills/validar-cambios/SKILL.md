@@ -1,12 +1,9 @@
 ---
 name: validar-cambios
-description: Qué validaciones existen en este repo y cómo correrlas (type-check, ESLint, build estático), qué no se puede verificar desde aquí (los .sql, el flujo contra ORDS real) y cómo reportarlo con honestidad. Usar al terminar cualquier cambio de código, antes de entregar o de pedir un push. Versión de este repo de test-driven-development/unit-integration-testing/testing-workflow — no hay framework de pruebas.
+description: Qué validaciones existen en GESNOVA y cómo correrlas (type-check, ESLint, Vitest, build), qué no se puede verificar desde aquí (los .sql de database/, el flujo contra ORDS) y cómo reportarlo con honestidad. Usar al terminar cualquier cambio de código, antes de entregar o de pedir un commit. Versión de este repo de test-driven-development/unit-integration-testing/testing-workflow.
 ---
 
 # Validar un cambio
-
-**No hay pruebas automatizadas** (ni Vitest, ni Jest, ni Playwright) ni ambiente de prueba.
-Agregar un framework es un cambio de dependencias: se propone, no se instala sin aprobación.
 
 ## Validación automática disponible
 
@@ -14,32 +11,36 @@ Correr **en primer plano**, sin pipes que oculten la salida, y reportar el resul
 
 | Paso | Comando | Notas |
 | --- | --- | --- |
-| Type-check | `npx tsc --noEmit` | Rápido. Pasaba limpio el 24/11/2026: cualquier error es nuevo |
-| Lint de lo cambiado | `npx eslint <archivos .ts/.tsx cambiados>` | Preferido. `npm run lint` (`eslint .`) recorre también `mobile/` y `android/` y tarda varios minutos |
-| Lint completo | `npm run lint` | Solo si se tocó configuración compartida; en segundo plano, con timeout amplio |
-| Build de producción | `npm run build:static` | Es lo que hace el CI; verifica `index.html`, `404.html` y `.nojekyll` |
+| Type-check | `npx tsc --noEmit` | Rápido |
+| Lint de lo cambiado | `npx eslint <archivos .ts/.tsx cambiados>` | `npm run lint` si se tocó configuración compartida |
+| Tests | `npm test` | Vitest + jsdom (`src/test/`); hoy solo prueba el ruteo |
+| Build | `npm run build` | Regenera `routeTree.gen.ts`; compila cliente y servidor (nitro) |
 
 Archivos cambiados: `git diff --name-only` y `git ls-files --others --exclude-standard`.
 
 Si un comando falla, distinguir **nuevo** (en archivos que el cambio tocó) de
 **preexistente**. Nunca usar `git stash`/`git checkout` para comparar.
 
+Una prueba nueva va en `src/**/*.test.tsx` siguiendo `src/test/app-routing.test.tsx`. Agregar
+dependencias de prueba requiere aprobación.
+
 ## Lo que NO se puede verificar desde aquí — decirlo siempre
 
 - **Que un `.sql` compile y funcione**: se corre a mano en APEX. Revisarlo leyendo y dejarle a
-  Jose qué mirar en la salida (`[OK]`/`[WARN]`/errores ORA-).
-- **El flujo real contra ORDS**: `npm run dev` pega a producción. Navegar y leer está bien;
-  crear, editar o borrar registros requiere aprobación explícita.
-- **El APK**: carga el sitio publicado; no se prueba hasta que se publica.
+  Jose qué mirar en la verificación final (objetos válidos/inválidos, cantidad de endpoints,
+  errores ORA-).
+- **El flujo contra ORDS**: desde el entorno de Claude, oracleapex.com no responde, y
+  `npm run dev` pega al ORDS real (no hay ambiente de prueba). Las pruebas de `src/lib/api.test.ts`
+  simulan `fetch`. Decir siempre que no se probó contra el servidor real.
 
 ## Pruebas manuales para la entrega
 
-Para cambios de interfaz, dejar a Jose una lista concreta:
+Para cambios de interfaz, dejar a Jose una lista concreta (base: `TESTING_GUIA.md`):
 - Ruta y pasos, con el resultado esperado.
-- Celular (≤ 640px) y escritorio ancho; modo claro y oscuro.
-- Usuario sin permiso de insertar/borrar (los botones no aparecen; el backend responde 403).
-- Estados vacío, error y sin conexión.
-- Reportes: el Excel baja todo lo filtrado.
+- 360px, 768px y 1920px; modo claro y oscuro.
+- Teclado: orden de tabulación y foco visible.
+- Estados vacío y error; sesión vencida (lleva a `/login`); rol "Solo lectura" sin botones
+  de escritura.
 
 ## Formato del reporte
 
@@ -47,7 +48,8 @@ Para cambios de interfaz, dejar a Jose una lista concreta:
 | --- | --- |
 | `npx tsc --noEmit` | ✅ sin errores / ❌ N errores (nuevos: …) |
 | ESLint (archivos) | … |
-| `npm run build:static` | … / no corrido (motivo) |
+| `npm test` | … |
+| `npm run build` | … / no corrido (motivo) |
 | `.sql` | no verificable aquí: correr en APEX y revisar … |
 | Manual | pendiente para Jose: … |
 

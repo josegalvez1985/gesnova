@@ -1,8 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader, Panel } from "@/components/app/PageHeader";
-import { monthly, ordenes, tecnicos, servicios, ESTADOS_OT } from "@/data/mock";
-import { money } from "@/lib/store";
+import { Loader2, RefreshCw, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { mensajeError, type Row } from "@/lib/api";
+import { ESTADOS_OT } from "@/lib/constantes";
+import { compacto, mesCorto, money } from "@/lib/format";
+import { useConsulta, useLista } from "@/lib/queries";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/reportes")({
@@ -13,16 +18,55 @@ export const Route = createFileRoute("/reportes")({
 const axis = { tick: { fontSize: 11, fill: "var(--muted-foreground)" }, axisLine: false, tickLine: false };
 const tip = { contentStyle: { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12, color: "var(--popover-foreground)" } };
 
+type Mes = { mes: string; servicios: number; ingresos: number; gastos: number };
+
 function ReportesPage() {
-  const porEstado = ESTADOS_OT.map((s, i) => ({ name: s, value: ordenes.filter((o) => o.estado === s).length, fill: `var(--chart-${i + 1})` }));
-  const porTecnico = tecnicos.slice(0, 7).map((t) => ({ nombre: t.nombre.split(" ")[0], ordenes: t.ordenes, rendimiento: t.rendimiento }));
-  const porServicio = servicios.filter((s) => s.estado === "Activo").map((s) => ({ nombre: String(s.nombre).slice(0, 18), precio: s.precio }));
-  const completadas = ordenes.filter((o) => o.estado === "Completada").length;
-  const facturado = ordenes.filter((o) => o.estado === "Completada").reduce((a, o) => a + o.monto, 0);
+  const ords = useLista("ordenes");
+  const tecs = useLista("tecnicos");
+  const servs = useLista("servicios");
+  const resumen = useConsulta<Mes[]>("reportes/resumen?meses=12", ["reportes", "resumen", 12]);
+  const qs = [ords, tecs, servs, resumen];
+  const error = qs.find((q) => q.isError);
+
+  if (error) {
+    return (
+      <div>
+        <PageHeader title="Reportes" description="Indicadores clave del negocio y desempeño del equipo." />
+        <div role="alert" className="panel flex flex-col items-center gap-3 px-4 py-14 text-center">
+          <TriangleAlert className="size-8 text-destructive" />
+          <div><p className="font-medium">No pudimos cargar los reportes</p><p className="mt-1 text-sm text-muted-foreground">{mensajeError(error.error)}</p></div>
+          <Button variant="outline" disabled={qs.some((q) => q.isFetching)} onClick={() => qs.forEach((q) => q.isError && q.refetch())}>
+            {qs.some((q) => q.isFetching) ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />} Reintentar
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  if (qs.some((q) => q.isPending)) {
+    return (
+      <div>
+        <PageHeader title="Reportes" description="Indicadores clave del negocio y desempeño del equipo." />
+        <div role="status" aria-busy="true" aria-label="Cargando reportes" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-24 w-full" />)}
+          <Skeleton className="h-72 w-full sm:col-span-2 lg:col-span-4" />
+        </div>
+      </div>
+    );
+  }
+  return <ReportesContenido ordenes={ords.data ?? []} tecnicos={tecs.data ?? []} servicios={servs.data ?? []} resumen={resumen.data ?? []} />;
+}
+
+function ReportesContenido({ ordenes, tecnicos, servicios, resumen }: { ordenes: Row[]; tecnicos: Row[]; servicios: Row[]; resumen: Mes[] }) {
+  const monthly = resumen.map((m) => ({ ...m, mes: mesCorto(m.mes) }));
+  const porEstado = ESTADOS_OT.map((s, i) => ({ name: s, value: ordenes.filter((o) => o["estado"] === s).length, fill: `var(--chart-${i + 1})` }));
+  const porTecnico = tecnicos.slice(0, 7).map((t) => ({ nombre: String(t["nombre"]).split(" ")[0], ordenes: t["ordenes_activas"], rendimiento: t["rendimiento"] }));
+  const porServicio = servicios.filter((s) => s["estado"] === "Activo").map((s) => ({ nombre: String(s["nombre"]).slice(0, 18), precio: s["precio"] }));
+  const completadas = ordenes.filter((o) => o["estado"] === "Completada").length;
+  const facturado = ordenes.filter((o) => o["estado"] === "Completada").reduce((a, o) => a + Number(o["monto"] ?? 0), 0);
 
   const kpis = [
     { label: "Órdenes totales", value: String(ordenes.length) },
-    { label: "Tasa de completitud", value: Math.round((completadas / ordenes.length) * 100) + "%" },
+    { label: "Tasa de completitud", value: Math.round((completadas / Math.max(1, ordenes.length)) * 100) + "%" },
     { label: "Facturado (completadas)", value: money(facturado) },
     { label: "Ticket promedio", value: money(Math.round(facturado / Math.max(1, completadas))) },
   ];
@@ -39,8 +83,9 @@ function ReportesPage() {
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Ingresos vs. gastos (millones)">
+        <Panel title="Ingresos vs. gastos por mes">
           <div className="h-72 p-4">
+            {monthly.length === 0 && <p className="text-sm text-muted-foreground">Todavía no hay órdenes completadas ni gastos registrados en los últimos 12 meses.</p>}
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={monthly}>
                 <defs>
@@ -48,7 +93,7 @@ function ReportesPage() {
                   <linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--chart-2)" stopOpacity={0.3} /><stop offset="1" stopColor="var(--chart-2)" stopOpacity={0} /></linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="mes" {...axis} /><YAxis {...axis} width={32} /><Tooltip {...tip} />
+                <XAxis dataKey="mes" {...axis} /><YAxis {...axis} width={44} tickFormatter={(v) => compacto(Number(v))} /><Tooltip {...tip} formatter={(v) => money(Number(v))} />
                 <Area dataKey="ingresos" name="Ingresos" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#ri)" />
                 <Area dataKey="gastos" name="Gastos" stroke="var(--chart-2)" strokeWidth={2.5} fill="url(#rg)" />
               </AreaChart>

@@ -3,7 +3,7 @@
 -- Requisito: haber ejecutado antes gesnova_oracle.sql (tablas, vistas y datos semilla).
 -- Ejecutar en APEX: SQL Workshop > SQL Scripts > Upload > Run (Ejecutar).
 -- Se puede reejecutar: los paquetes se reemplazan y el modulo ORDS se vuelve a definir completo.
--- Si termina bien, la ultima consulta debe mostrar: 32 objetos validos, 0 invalidos y 77 endpoints
+-- Si termina bien, la ultima consulta debe mostrar: 32 objetos validos, 0 invalidos y 78 endpoints
 -- (DBMS_CRYPTO_DIRECTO se explica al final del script).
 --
 -- ===== Uso =====
@@ -28,6 +28,8 @@
 --
 -- Autenticacion
 --   POST   auth/login              {usuario, clave, recordar}  -> {token, vence_en, usuario}
+--   POST   auth/registro           {empresa, ruc, moneda, zona_horaria, nombre, username, email, clave, recordar}
+--                                  sin token: crea la empresa y su Administrador; inicia sesion (201, como login)
 --   POST   auth/logout
 --   GET    auth/yo                 perfil del usuario de la sesion
 --   POST   auth/clave              {actual, nueva}  (cierra las demas sesiones; 5 errores bloquean)
@@ -344,6 +346,8 @@ END PKG_API;
 
 CREATE OR REPLACE PACKAGE PKG_AUTH AS
   PROCEDURE LOGIN(p_body BLOB);
+  -- Autoregistro sin token: crea la empresa y su primer Administrador, e inicia la sesion (201).
+  PROCEDURE REGISTRO(p_body BLOB);
   PROCEDURE LOGOUT(p_token VARCHAR2);
   PROCEDURE YO(p_token VARCHAR2);
   PROCEDURE CAMBIAR_CLAVE(p_token VARCHAR2, p_body BLOB);
@@ -401,6 +405,35 @@ CREATE OR REPLACE PACKAGE BODY PKG_AUTH AS
     RETURN l;
   END;
 
+  -- Reglas de una contrasena definitiva (CAMBIAR_CLAVE y REGISTRO).
+  PROCEDURE VALIDAR_CLAVE_NUEVA(p_clave VARCHAR2) IS
+  BEGIN
+    IF p_clave IS NULL OR LENGTH(p_clave) NOT BETWEEN 8 AND 100
+       OR NOT REGEXP_LIKE(p_clave, '[[:alpha:]]') OR NOT REGEXP_LIKE(p_clave, '[[:digit:]]') THEN
+      PKG_API.FALLAR(400, 'La contraseña nueva debe tener entre 8 y 100 caracteres, con letras y números');
+    END IF;
+  END;
+
+  -- Crea la sesion del usuario (sin COMMIT: lo hace quien llama) y devuelve {token, vence_en, usuario}.
+  FUNCTION EMITIR_SESION(p_usuario NUMBER, p_recordar BOOLEAN) RETURN CLOB IS
+    l_token VARCHAR2(64);
+    l_vence TIMESTAMP WITH TIME ZONE;
+    o       JSON_OBJECT_T := JSON_OBJECT_T();
+  BEGIN
+    DELETE FROM SESIONES WHERE VENCE_EN < SYSTIMESTAMP;
+    l_token := PKG_API.ALEATORIO;
+    IF p_recordar THEN
+      l_vence := SYSTIMESTAMP + NUMTODSINTERVAL(30, 'DAY');
+    ELSE
+      l_vence := SYSTIMESTAMP + NUMTODSINTERVAL(8, 'HOUR');
+    END IF;
+    INSERT INTO SESIONES (USUARIO_ID, TOKEN_HASH, VENCE_EN) VALUES (p_usuario, PKG_API.SHA256(l_token), l_vence);
+    o.put('token', l_token);
+    o.put('vence_en', TO_CHAR(l_vence, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'));
+    o.put('usuario', JSON_OBJECT_T(PERFIL(p_usuario)));
+    RETURN o.to_clob;
+  END;
+
   FUNCTION NUEVA_PROVISORIA(p_usuario_id NUMBER) RETURN VARCHAR2 IS
     l_clave VARCHAR2(12) := SUBSTR(PKG_API.ALEATORIO, 1, 12);
     l_hash  VARCHAR2(255) := HASH_CLAVE(l_clave);
@@ -419,9 +452,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_AUTH AS
     u        USUARIOS%ROWTYPE;
     l_def    BOOLEAN := FALSE;
     l_prov   BOOLEAN := FALSE;
-    l_token  VARCHAR2(64);
-    l_vence  TIMESTAMP WITH TIME ZONE;
-    o        JSON_OBJECT_T := JSON_OBJECT_T();
+    l_resp   CLOB;
   BEGIN
     IF l_ident IS NULL OR l_clave IS NULL THEN
       PKG_API.FALLAR(400, 'Ingresá usuario y contraseña');
@@ -478,20 +509,74 @@ CREATE OR REPLACE PACKAGE BODY PKG_AUTH AS
            PROVISORIA_HASH = u.PROVISORIA_HASH, PROVISORIA_VENCE_EN = u.PROVISORIA_VENCE_EN
      WHERE USUARIO_ID = u.USUARIO_ID;
 
-    DELETE FROM SESIONES WHERE VENCE_EN < SYSTIMESTAMP;
-    l_token := PKG_API.ALEATORIO;
-    IF j.get_boolean('recordar') THEN
-      l_vence := SYSTIMESTAMP + NUMTODSINTERVAL(30, 'DAY');
-    ELSE
-      l_vence := SYSTIMESTAMP + NUMTODSINTERVAL(8, 'HOUR');
-    END IF;
-    INSERT INTO SESIONES (USUARIO_ID, TOKEN_HASH, VENCE_EN) VALUES (u.USUARIO_ID, PKG_API.SHA256(l_token), l_vence);
+    l_resp := EMITIR_SESION(u.USUARIO_ID, j.get_boolean('recordar'));
     COMMIT;
+    PKG_API.RESPONDER(200, l_resp);
+  END;
 
-    o.put('token', l_token);
-    o.put('vence_en', TO_CHAR(l_vence, 'YYYY-MM-DD"T"HH24:MI:SSTZH:TZM'));
-    o.put('usuario', JSON_OBJECT_T(PERFIL(u.USUARIO_ID)));
-    PKG_API.RESPONDER(200, o.to_clob);
+  PROCEDURE REGISTRO(p_body BLOB) IS
+    j         JSON_OBJECT_T := PKG_API.CUERPO(p_body);
+    l_empresa VARCHAR2(4000) := PKG_API.TXT(j, 'empresa');
+    l_ruc     VARCHAR2(4000) := PKG_API.TXT(j, 'ruc');
+    l_moneda  VARCHAR2(4000) := UPPER(NVL(PKG_API.TXT(j, 'moneda'), 'PYG'));
+    l_zona    VARCHAR2(4000) := NVL(PKG_API.TXT(j, 'zona_horaria'), 'America/Asuncion');
+    l_nombre  VARCHAR2(4000) := PKG_API.TXT(j, 'nombre');
+    l_user    VARCHAR2(4000) := PKG_API.TXT(j, 'username');
+    l_email   VARCHAR2(4000) := PKG_API.TXT(j, 'email');
+    l_clave   VARCHAR2(4000) := CASE WHEN j.has('clave') THEN j.get_string('clave') END;
+    l_recordar BOOLEAN := j.has('recordar') AND NVL(j.get_boolean('recordar'), FALSE);
+    l_rol     NUMBER;
+    l_emp_id  NUMBER;
+    l_usr_id  NUMBER;
+    n         PLS_INTEGER;
+    l_resp    CLOB;
+  BEGIN
+    IF l_empresa IS NULL THEN PKG_API.FALLAR(400, 'Ingresá el nombre de la empresa'); END IF;
+    IF LENGTH(l_empresa) > 150 THEN PKG_API.FALLAR(400, 'El nombre de la empresa admite hasta 150 caracteres'); END IF;
+    IF LENGTH(l_ruc) > 30 THEN PKG_API.FALLAR(400, 'El RUC admite hasta 30 caracteres'); END IF;
+    IF l_moneda NOT IN ('PYG', 'USD', 'ARS') THEN
+      PKG_API.FALLAR(400, 'Moneda no permitida: usá PYG, USD o ARS');
+    END IF;
+    IF l_zona NOT IN ('America/Asuncion', 'America/Argentina/Buenos_Aires', 'America/Sao_Paulo') THEN
+      PKG_API.FALLAR(400, 'Zona horaria no permitida: usá America/Asuncion, America/Argentina/Buenos_Aires o America/Sao_Paulo');
+    END IF;
+    IF l_nombre IS NULL THEN PKG_API.FALLAR(400, 'Ingresá tu nombre'); END IF;
+    IF LENGTH(l_nombre) > 150 THEN PKG_API.FALLAR(400, 'Tu nombre admite hasta 150 caracteres'); END IF;
+    IF l_user IS NULL THEN PKG_API.FALLAR(400, 'Ingresá un nombre de usuario'); END IF;
+    IF LENGTH(l_user) NOT BETWEEN 3 AND 50 OR REGEXP_LIKE(l_user, '[[:space:]@]') THEN
+      PKG_API.FALLAR(400, 'El usuario debe tener entre 3 y 50 caracteres, sin espacios ni @');
+    END IF;
+    IF l_email IS NULL THEN PKG_API.FALLAR(400, 'Ingresá tu correo'); END IF;
+    IF LENGTH(l_email) > 150 OR NOT REGEXP_LIKE(l_email, '^[^@[:space:]]+@[^@[:space:]]+$') THEN
+      PKG_API.FALLAR(400, 'Ingresá un correo válido (hasta 150 caracteres)');
+    END IF;
+    IF l_clave IS NULL THEN PKG_API.FALLAR(400, 'Ingresá una contraseña'); END IF;
+    VALIDAR_CLAVE_NUEVA(l_clave);
+
+    -- Unicidad global (el login busca por usuario o correo en todo el sistema). La concurrencia la cubre ERROR_HTTP (ORA-00001).
+    IF l_ruc IS NOT NULL THEN
+      SELECT COUNT(*) INTO n FROM EMPRESAS WHERE RUC = l_ruc;
+      IF n > 0 THEN PKG_API.FALLAR(409, 'Ya existe una empresa con ese RUC'); END IF;
+    END IF;
+    SELECT COUNT(*) INTO n FROM USUARIOS WHERE LOWER(USERNAME) = LOWER(l_user);
+    IF n > 0 THEN PKG_API.FALLAR(409, 'Ese nombre de usuario ya está en uso'); END IF;
+    SELECT COUNT(*) INTO n FROM USUARIOS WHERE LOWER(EMAIL) = LOWER(l_email);
+    IF n > 0 THEN PKG_API.FALLAR(409, 'Ya existe una cuenta con ese correo'); END IF;
+
+    SELECT ROL_ID INTO l_rol FROM ROLES WHERE NOMBRE = 'Administrador';
+    INSERT INTO EMPRESAS (NOMBRE_COMERCIAL, RUC, MONEDA, ZONA_HORARIA)
+    VALUES (l_empresa, l_ruc, l_moneda, l_zona)
+    RETURNING EMPRESA_ID INTO l_emp_id;
+    INSERT INTO USUARIOS (EMPRESA_ID, ROL_ID, NOMBRE, USERNAME, EMAIL, PASSWORD_HASH, ESTADO)
+    VALUES (l_emp_id, l_rol, l_nombre, l_user, l_email, HASH_CLAVE(l_clave), 'Activo')
+    RETURNING USUARIO_ID INTO l_usr_id;
+    -- Insert directo: PKG_API.REGISTRAR depende de los globales que solo completa SESION.
+    INSERT INTO BITACORA (EMPRESA_ID, USUARIO_ID, DESCRIPCION, TONO)
+    VALUES (l_emp_id, l_usr_id, SUBSTR('Empresa registrada: ' || l_empresa, 1, 300), 'success');
+
+    l_resp := EMITIR_SESION(l_usr_id, l_recordar);
+    COMMIT;
+    PKG_API.RESPONDER(201, l_resp);
   END;
 
   PROCEDURE LOGOUT(p_token VARCHAR2) IS
@@ -538,10 +623,7 @@ CREATE OR REPLACE PACKAGE BODY PKG_AUTH AS
       COMMIT;
       PKG_API.FALLAR(400, 'La contraseña actual no es correcta');
     END IF;
-    IF l_nueva IS NULL OR LENGTH(l_nueva) NOT BETWEEN 8 AND 100
-       OR NOT REGEXP_LIKE(l_nueva, '[[:alpha:]]') OR NOT REGEXP_LIKE(l_nueva, '[[:digit:]]') THEN
-      PKG_API.FALLAR(400, 'La contraseña nueva debe tener entre 8 y 100 caracteres, con letras y números');
-    END IF;
+    VALIDAR_CLAVE_NUEVA(l_nueva);
     IF l_nueva = l_actual THEN
       PKG_API.FALLAR(400, 'La contraseña nueva debe ser distinta de la actual');
     END IF;
@@ -2107,6 +2189,8 @@ BEGIN
 
   plantilla('auth/login');
   handler('auth/login', 'POST', 'PKG_AUTH.LOGIN(:body)');
+  plantilla('auth/registro');
+  handler('auth/registro', 'POST', 'PKG_AUTH.REGISTRO(:body)');
   plantilla('auth/logout');
   handler('auth/logout', 'POST', 'PKG_AUTH.LOGOUT(:token)');
   plantilla('auth/yo');

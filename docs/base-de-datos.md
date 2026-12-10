@@ -1,6 +1,6 @@
 # GESNOVA: modelo de base de datos
 
-Diseño de la base de datos, derivado de las pantallas y formularios del frontend: 18 tablas y 6 vistas. El funcionamiento previsto del login está en [MANUAL_USUARIO.md](../MANUAL_USUARIO.md).
+Diseño de la base de datos, derivado de las pantallas y formularios del frontend: 18 tablas y 6 vistas. El acceso (ingreso, contraseñas y bloqueos) está en [MANUAL_USUARIO.md](../MANUAL_USUARIO.md), en sus notas de implementación.
 
 **Motor elegido: Oracle**, en Autonomous Database de [oracleapex.com](https://oracleapex.com), con APEX y ORDS. Decisión confirmada por Jose el 04/12/2026. Los scripts son:
 
@@ -13,7 +13,7 @@ PostgreSQL, Supabase y Firebase Data Connect quedaron descartados. [database/ges
 
 Ejecutar `gesnova_oracle.sql` en APEX. Se detiene ante el primer error y termina mostrando una comprobación que, en un esquema vacío, debe dar 18 tablas, 6 vistas, 18 PK, 30 FK y 28 índices. Después se ejecuta `gesnova_api.sql`, con los pasos de [api.md](api.md).
 
-El script de Oracle crea la estructura y carga datos semilla: los 5 roles, 8 categorías, una empresa `GESNOVA Demo` y el usuario `admin`, que no tiene contraseña definitiva. `USUARIOS`, `TECNICOS`, `SERVICIOS`, `EQUIPOS` y `PROVEEDORES` dependen de `EMPRESAS`, `ROLES` y `CATEGORIAS`.
+El script de Oracle crea la estructura y carga datos semilla: los 5 roles, 8 categorías, una empresa `GESNOVA Demo` y el usuario `admin`, que no tiene contraseña definitiva. `USUARIOS`, `TECNICOS`, `SERVICIOS`, `EQUIPOS` y `PROVEEDORES` dependen de `EMPRESAS`, `ROLES` y `CATEGORIAS`. El mismo script crea los índices únicos `UQ_USUARIOS_EMAIL` y `UQ_USUARIOS_USERNAME`, sobre `LOWER(EMAIL)` y `LOWER(USERNAME)`.
 
 **Oracle (APEX).** En SQL Workshop > SQL Scripts > Upload, subir el archivo y ejecutarlo con **Run**. El script se puede reejecutar: borra sus tablas y vistas antes de crearlas, así que también borra los datos cargados.
 
@@ -37,6 +37,8 @@ psql -d gesnova -v ON_ERROR_STOP=1 -f gesnova_postgres.sql
 | Índices en FK | Un índice por cada FK | Oracle y PostgreSQL no los crean solos; sin ellos, las uniones y los borrados en la tabla padre son lentos, y en Oracle además hay bloqueos. |
 | Contraseñas | `PASSWORD_HASH` y `PROVISORIA_HASH` por separado | Nunca se guarda la contraseña en claro; el hash lo genera la API (`PKG_AUTH`, en `database/gesnova_api.sql`). Al estar separadas, generar una provisoria no toca la contraseña vigente. La excepción es el restablecimiento del administrador (`POST usuarios/:id/provisoria`), que sí deja `PASSWORD_HASH` en nulo. |
 | Usuario y email | Ambos únicos en todo el sistema, sin distinguir mayúsculas | El login acepta cualquiera de los dos, sin indicar empresa. El usuario no admite `@`, para distinguirlo de un correo. |
+| RUC de la empresa | Único en todo el sistema (`UQ_EMPRESAS_RUC`) | Dos empresas no pueden registrarse con el mismo RUC. La API responde `409` con su mensaje, y el índice cubre los envíos simultáneos. |
+| Técnico y usuario | Una cuenta de usuario se vincula, como mucho, a un técnico (`UQ_TECNICOS_USUARIO`) | Índice único: la relación es uno a uno. |
 | Sesiones | Tabla `SESIONES`, con el hash del token | Permite cerrar las sesiones de un usuario desde el servidor. Una filtración de la tabla no expone tokens utilizables. |
 
 **Reglas de borrado.** Por defecto la base impide borrar un registro que tenga otros asociados: no se puede eliminar un cliente con órdenes o equipos, y el frontend deberá mostrar ese error. Las excepciones están en la sección 5.
@@ -86,10 +88,10 @@ erDiagram
 
 | Tabla | Contenido | Pantalla |
 |---|---|---|
-| `EMPRESAS` | Datos de la empresa y preferencias | Configuración |
+| `EMPRESAS` | Datos de la empresa y preferencias | Registro, Configuración |
 | `ROLES` | Administrador, Supervisor, Técnico, Administrativo, Solo lectura | Usuarios |
 | `CATEGORIAS` | Especialidades y rubros | Técnicos, Servicios, Equipos, Proveedores |
-| `USUARIOS` | Personas con acceso | Usuarios, Login |
+| `USUARIOS` | Personas con acceso | Usuarios, Login, Registro, Cambiar contraseña |
 | `SESIONES` | Sesiones abiertas de cada usuario | Login |
 | `SUCURSALES` | Sedes y depósitos | Empresas y sucursales |
 | `TECNICOS` | Equipo de campo | Técnicos |
@@ -99,7 +101,7 @@ erDiagram
 | `EQUIPOS` | Equipos instalados en clientes | Equipos |
 | `ORDENES_TRABAJO` | Órdenes de trabajo | Órdenes, detalle de orden |
 | `MANTENIMIENTOS` | Planes por equipo | Mantenimiento |
-| `PRODUCTOS` | Repuestos, insumos, herramientas y stock | Inventario, Productos |
+| `PRODUCTOS` | Repuestos, insumos, herramientas y stock | Inventario (la pantalla Productos todavía no tiene contenido) |
 | `ACTIVIDADES` | Visitas, llamadas, tareas | Actividades |
 | `NOTIFICACIONES` | Avisos del header | Campana del header |
 | `BITACORA` | Historial de acciones | Dashboard, "Actividad reciente" |
@@ -191,4 +193,4 @@ El frontend todavía no tiene estas funciones, así que no hay tablas para ellas
 
 ## 8. API REST
 
-La API está en [database/gesnova_api.sql](../database/gesnova_api.sql) y su documentación en [api.md](api.md): URL base, autenticación, permisos por rol, endpoints, claves JSON de cada recurso e instalación en APEX. Son paquetes PL/SQL (`PKG_API`, `PKG_AUTH`, `PKG_GENERAL` y uno por tabla) expuestos con ORDS en `https://oracleapex.com/ords/gesnova/api/`. Está escrita y pendiente de ejecutar y probar.
+La API está en [database/gesnova_api.sql](../database/gesnova_api.sql) y su documentación en [api.md](api.md): URL base, autenticación, permisos por rol, endpoints, claves JSON de cada recurso e instalación en APEX. Son paquetes PL/SQL (`PKG_API`, `PKG_AUTH`, `PKG_GENERAL` y uno por tabla) expuestos con ORDS en `https://oracleapex.com/ords/gesnova/api/`. Está publicada en ORDS (10/12/2026): el catálogo OpenAPI mostraba 77 endpoints, sin `auth/registro`; tras reejecutar `gesnova_api.sql` deben ser 78. **Sin prueba en vivo de punta a punta:** desde el entorno de desarrollo no se pudo llamar a oracleapex.com, así que no están confirmados el status de los errores, el login ni el CRUD contra el servidor real. Lo que falta confirmar está en [api.md, sección 9](api.md#9-pendientes-y-limitaciones).

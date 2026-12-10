@@ -1,13 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CrudPage } from "@/components/app/CrudPage";
-import { proveedores } from "@/data/mock";
+import { useOpciones } from "@/lib/queries";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/proveedores")({
   head: () => seo("Proveedores", "Proveedores en GESNOVA."),
-  component: () => (
+  component: Proveedores,
+});
+
+function Proveedores() {
+  const categorias = useOpciones("categorias");
+  return (
     <CrudPage
-      storeKey="proveedores" seed={proveedores} title="Proveedores" entity="proveedor"
+      resource="proveedores" title="Proveedores" entity="proveedor"
       description="Empresas que te abastecen de repuestos e insumos."
       searchKeys={["nombre", "rubro", "contacto", "email"]}
       filterKey="estado" filterOptions={["Activo", "Inactivo"]}
@@ -21,12 +26,12 @@ export const Route = createFileRoute("/proveedores")({
       ]}
       fields={[
         { key: "nombre", label: "Nombre", required: true },
-        { key: "rubro", label: "Rubro", type: "select", options: ["Refrigeración", "Electricidad", "Redes", "Ferretería", "Climatización"] },
+        { key: "categoria_id", label: "Rubro", type: "select", options: categorias, required: true },
         { key: "contacto", label: "Persona de contacto" },
         { key: "telefono", label: "Teléfono" },
         { key: "email", label: "Email", type: "email" },
         { key: "estado", label: "Estado", type: "select", options: ["Activo", "Inactivo"] },
       ]}
     />
-  ),
-});
+  );
+}

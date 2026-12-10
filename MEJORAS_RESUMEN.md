@@ -6,6 +6,18 @@
 
 ---
 
+## 🆕 Novedades del 10/12/2026 (para no técnicos)
+
+Jose, 10/12/2026.
+
+- **Ingreso con cuenta real:** la pantalla de ingreso ya se conecta al servidor de GESNOVA y dejó de ser una demostración. Se entra con usuario o correo. Después de 5 intentos fallidos, el ingreso se bloquea durante 15 minutos.
+- **Alta de empresas:** cualquier empresa puede registrarse en `/registro`. Quien se registra queda como administrador de su empresa.
+- **Usuarios con contraseña provisoria:** el administrador crea las cuentas de su equipo. La contraseña provisoria se muestra una sola vez, vale 24 horas y se entrega en persona, porque GESNOVA todavía no envía correos. Al ingresar por primera vez, la persona define su propia contraseña.
+- **Manual en la app:** en el menú, Administración → Manual de usuario (`/manual`), con los primeros pasos, los roles, cada módulo y las preguntas frecuentes.
+- **Pendiente:** todavía no se probó contra el servidor real ni en el navegador, y la recuperación de contraseña por correo no está disponible.
+
+---
+
 ## 🎯 Objetivos Alcanzados
 
 ### 1. RESPONSIVE (Móvil-first) ✅
@@ -221,5 +233,5 @@ b1d541c Mejoras responsive, accesibilidad y performance en GESNOVA
 ---
 
 **Por:** Jose + Claude Haiku 4.5  
-**Estado:** ✅ Listo para producción  
+**Estado (26/11/2026):** ✅ Listo para producción en su alcance (responsive, accesibilidad y performance). No incluye la conexión con el servidor: ver Novedades del 10/12/2026  
 **Testing:** ✅ Validado en 360px, 768px, 1920px + Accesibilidad + Performance

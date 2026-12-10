@@ -1,54 +1,109 @@
-# Manual de acceso a GESNOVA
+# Manual de usuario de GESNOVA
 
-> **Pendiente de implementación.** Este documento describe cómo va a funcionar el login definitivo. Hoy la pantalla de ingreso es una demostración: acepta cualquier correo y contraseña. La estructura de datos ya está en [database/](database/). La API que implementa este login está escrita en [database/gesnova_api.sql](database/gesnova_api.sql) y documentada en [docs/api.md](docs/api.md), pero todavía no se ejecutó ni se probó, y el frontend no la consume.
+> Jose, 10/12/2026. Este manual es para quien usa GESNOVA día a día. Las notas técnicas (API, base de datos y decisiones) están al final, en [Notas de implementación](#notas-de-implementación). El mismo contenido está en la app: pantalla **Manual de usuario** (`/manual`), en Administración.
+>
+> **Todavía no se probó de punta a punta contra el servidor real.** Si un paso no funciona como se describe, avisá al administrador del sistema.
 
-## Tu cuenta
+## Índice
 
-Las cuentas las crea un administrador desde **Usuarios y permisos**. No hay registro abierto, porque cada persona pertenece a una empresa y tiene un rol asignado.
+- [Primeros pasos para el Administrador](#primeros-pasos-para-el-administrador)
+- [Primeros pasos para un usuario nuevo](#primeros-pasos-para-un-usuario-nuevo)
+- [Roles y permisos](#roles-y-permisos)
+- [Guía rápida por módulo](#guía-rápida-por-módulo)
+- [Contraseñas y acceso](#contraseñas-y-acceso)
+- [Preguntas frecuentes](#preguntas-frecuentes)
+- [Notas de implementación](#notas-de-implementación)
 
-1. El administrador carga tu nombre, tu **nombre de usuario** (mínimo 3 caracteres, sin espacios ni `@`), tu **correo electrónico** y tu rol.
-2. El administrador te entrega una **contraseña provisoria**. El sistema no envía correos: la muestra al administrador cuando crea tu cuenta o cuando le pide una nueva.
-3. Ingresá con tu nombre de usuario o tu correo, y esa contraseña provisoria.
-4. El sistema te va a pedir que definas tu **contraseña definitiva**: mínimo 8 caracteres, combinando letras y números.
+## Primeros pasos para el Administrador
 
-> La contraseña provisoria vence a las 24 horas. Si no llegaste a usarla, pedile al administrador una nueva.
+Seguí el orden: cada paso se apoya en el anterior. Los campos marcados con * son obligatorios.
 
-## Iniciar sesión
+1. **Registrá la empresa.** Entrá a **/registro** (o tocá **Registrala** en la pantalla de ingreso). En **Tu empresa** completá el nombre comercial* y, si lo tenés, el RUC, la moneda y la zona horaria. En **Tu cuenta de administrador** completá tu nombre completo*, un nombre de usuario* (de 3 a 50 caracteres, sin espacios ni `@`), tu correo* y tu contraseña*, dos veces (de 8 a 100 caracteres, con letras y números). Tocá **Registrar empresa**: quedás dentro como Administrador.
 
-Podés ingresar con tu **nombre de usuario** o con tu **correo electrónico**, más tu contraseña.
+   El RUC, el nombre de usuario y el correo no se pueden repetir en todo GESNOVA, ni siquiera entre empresas distintas. Si ya existen, el mensaje aparece junto al campo.
 
-Marcá **Mantener la sesión iniciada** para no tener que ingresar cada vez (dura 30 días; sin esa opción, la sesión dura 8 horas). Usalo solo en un equipo propio. Tu contraseña nunca se guarda en el navegador.
+2. **Completá Configuración.** En **Configuración** (Administración) cargá los datos de la empresa: el nombre comercial* y, si corresponde, la razón social, el RUC, el teléfono, el correo y la dirección. En **Preferencias** elegí la moneda (guaraní, dólar o peso argentino), la zona horaria, el prefijo de las órdenes de trabajo* (hasta 10 caracteres, por ejemplo `OT`) y los días de anticipación para las alertas de mantenimiento (un número entero, 0 o más). Solo el Administrador puede guardar cambios.
 
-> Por seguridad, después de 5 intentos fallidos el ingreso se bloquea durante 15 minutos.
+3. **Cargá las sucursales.** En **Empresas y sucursales** (Organización) agregá tus sedes y depósitos. Obligatorios: nombre* y ciudad*. Opcionales: dirección, cantidad de empleados, estado (Activa, En apertura o Cerrada) y responsable. El responsable es un usuario de la empresa: si todavía no creaste usuarios, dejalo sin responsable y completalo después.
 
-## ¿Olvidaste tu contraseña? (pendiente)
+4. **Creá los usuarios y asigná roles.** En **Usuarios y permisos** tocá **Nuevo usuario**. Completá el nombre completo*, el nombre de usuario* (3 o más caracteres, sin espacios ni `@`), el correo* y el rol*. Al guardar aparece la **contraseña provisoria**: se muestra una sola vez, así que tocá **Copiar** y entregásela a la persona en mano, porque GESNOVA no envía correos. Vale 24 horas. Si venció o la perdiste, usá **Restablecer contraseña** en la fila de esa persona: la contraseña anterior deja de valer y se cierran sus sesiones abiertas.
 
-> **Todavía no está disponible.** Hace falta un servicio de correo para enviar la provisoria. Mientras tanto, pedile al administrador una contraseña provisoria nueva.
+   No podés cambiar tu propio rol, suspender tu cuenta, eliminarte ni restablecer tu propia contraseña: la pantalla lo impide.
 
-1. En la pantalla de ingreso, tocá **¿Olvidaste tu contraseña?**
-2. Escribí el **correo electrónico** de tu cuenta y tocá **Enviar contraseña provisoria**.
-3. Revisá tu correo: te llega una contraseña provisoria nueva.
-4. Ingresá con ella y definí una contraseña nueva.
+5. **Cargá los técnicos.** En **Técnicos y colaboradores** agregá a quienes hacen los trabajos. Obligatorios: nombre completo*, especialidad* (categoría) y correo*. Opcionales: usuario del sistema, rendimiento (%) y estado (Disponible, En campo o Licencia). Si el técnico también va a ingresar, creá antes su usuario en el paso 4: cada usuario se vincula, como mucho, a un técnico.
 
-Al pedir una provisoria nueva, tu contraseña actual deja de valer y se cierran tus sesiones abiertas: hay que ingresar con la provisoria y definir otra. Al definir la nueva se cierran las sesiones que tenías abiertas en otros dispositivos. Ojo: si ingresás con la provisoria, la contraseña actual deja de valer y tenés que definir una nueva.
+6. **Cargá clientes, servicios y equipos.** Primero **Clientes**: nombre o razón social*, persona de contacto*, correo*, tipo (Empresa o Particular) y estado. La fecha de alta es opcional: si la dejás vacía, se usa la fecha de hoy. Después **Servicios**: nombre*, categoría* y precio*. Por último **Equipos**: código*, nombre*, categoría* y cliente*. Cada equipo pertenece a un cliente, así que el cliente tiene que existir antes. La marca, el modelo y el número de serie son opcionales.
 
-## Cambiar tu contraseña
+7. **Creá la primera orden de trabajo.** En **Órdenes de trabajo** tocá **Nueva orden**. Obligatorios: cliente* y descripción del trabajo*. Opcionales: técnico asignado (si lo dejás vacío queda "Sin asignar"), fechas de apertura, prevista y cierre, prioridad (Baja, Media, Alta o Urgente; por defecto Media), estado (Abierta, En progreso, En espera, Completada o Cancelada), monto y número de orden. Si dejás vacío el número, se genera solo con el prefijo de tu empresa. Para avanzar la orden, abrila: **Avanzar estado** la pasa al paso siguiente.
 
-Desde **Mi perfil** podés cambiar tu contraseña. Necesitás la actual, y la nueva debe tener mínimo 8 caracteres, con letras y números. Al cambiarla se cierran las sesiones abiertas en otros dispositivos. Si te equivocás 5 veces con la contraseña actual, se cierra tu sesión y el ingreso queda bloqueado 15 minutos.
+8. **Programá los mantenimientos.** En **Mantenimiento** elegí el equipo* (el cliente se toma del equipo) y la fecha del próximo mantenimiento*. Opcionales: frecuencia (Mensual, Trimestral, Semestral o Anual), técnico asignado, fecha del último mantenimiento y estado (Programado, Vencido o Realizado).
 
-## Cerrar sesión
+9. **Revisá el calendario y los reportes.** **Calendario** (Principal) muestra las visitas, los mantenimientos programados y las órdenes con fecha prevista, por rango de fechas. **Reportes** (Administración) muestra los indicadores clave del negocio y el desempeño del equipo. Todavía no hay pantalla para cargar gastos, así que no se pueden registrar desde la app.
 
-Abrí el menú con tu nombre, arriba a la derecha, y tocá **Cerrar sesión**. El sistema te pide confirmar. Para volver a entrar vas a tener que ingresar tu usuario y contraseña.
+## Primeros pasos para un usuario nuevo
 
-## Cuenta suspendida
+Tu Administrador crea tu cuenta desde **Usuarios y permisos**. Cada persona pertenece a una empresa y tiene un rol asignado.
 
-Un administrador puede suspender una cuenta desde **Usuarios y permisos**. Al suspenderla se cierran todas sus sesiones y deja de poder ingresar. Solo un administrador puede reactivarla: pedir una contraseña provisoria no la reactiva.
+1. **Recibí tu acceso.** Tu Administrador te entrega tu nombre de usuario (o tu correo) y una contraseña provisoria. La provisoria vale 24 horas.
+2. **Ingresá.** En la pantalla de ingreso escribí tu usuario o tu correo, y la provisoria. Tocá **Ingresar**.
+3. **Definí tu contraseña.** GESNOVA te pide una contraseña propia. En **Contraseña provisoria (actual)** escribí la provisoria. En **Nueva contraseña** escribí una de 8 a 100 caracteres, con letras y números, distinta de la provisoria, y repetila. Hasta que la definas no podés usar el resto de GESNOVA.
+4. **Recorré el menú.** El menú lateral agrupa los módulos en Principal, Gestión, Organización y Administración. Empezá por el **Dashboard** y después mirá la [Guía rápida por módulo](#guía-rápida-por-módulo). En la parte superior está la campana de **Notificaciones**. Desde el menú con tu nombre, arriba a la derecha, cambiás tu contraseña o cerrás sesión. **Mi perfil** abre la pantalla Configuración, que muestra los datos de la empresa y no los de tu cuenta.
+5. **Sabé qué podés hacer.** Todos ven las mismas pantallas, pero tu rol decide qué botones de escritura aparecen. Ver [Roles y permisos](#roles-y-permisos).
+
+## Roles y permisos
+
+Cada persona tiene un rol, que asigna el Administrador. Los cinco roles vienen cargados en GESNOVA: no se crean desde la app.
+
+| Rol | Consultar | Crear, modificar y eliminar datos | Gestionar usuarios | Modificar datos de la empresa |
+|---|:---:|:---:|:---:|:---:|
+| Administrador | Sí | Sí | Sí | Sí |
+| Supervisor | Sí | Sí | No | No |
+| Técnico | Sí | Sí | No | No |
+| Administrativo | Sí | Sí | No | No |
+| Solo lectura | Sí | No | No | No |
+
+- Supervisor, Técnico y Administrativo trabajan con los datos del día a día, pero no administran usuarios ni la empresa.
+- Solo lectura únicamente consulta, con una excepción: puede marcar las notificaciones como leídas.
+
+## Guía rápida por módulo
+
+Los nombres son los del menú. En un rol sin permiso de escritura, las pantallas se ven igual, pero sin los botones de crear, editar o eliminar.
+
+| Módulo | Para qué sirve | Antes hay que cargar |
+|---|---|---|
+| Dashboard | Indicadores, órdenes recientes, próximos mantenimientos y actividad reciente. | Nada: se llena con el resto de los módulos. |
+| Calendario | Visitas, mantenimientos programados y órdenes con fecha prevista, por rango de fechas. | Fechas en Actividades, Mantenimiento u Órdenes. |
+| Actividades | Visitas, llamadas, tareas administrativas y reuniones, con responsable y fecha. | Técnicos. |
+| Clientes | Tu cartera de clientes, con contacto, correo y tipo. | Nada. |
+| Servicios | Catálogo de servicios, con categoría, precio y duración estimada (opcional). | Nada: las categorías vienen cargadas. |
+| Órdenes de trabajo | Cada trabajo: cliente, descripción, técnico, fechas, prioridad, estado y monto. | Clientes. Técnicos, si querés asignar uno. |
+| Mantenimiento | Planes de mantenimiento preventivo por equipo, con frecuencia y próxima fecha. | Equipos. |
+| Equipos | Equipos instalados en cada cliente, con código, categoría, marca, modelo, serie y estado. | Clientes. |
+| Productos | Todavía no está disponible. El stock se gestiona en Inventario. | Nada. |
+| Inventario | Repuestos, insumos y herramientas, con stock actual, stock mínimo y precio. Los que están bajo el mínimo se destacan. | Nada. |
+| Técnicos y colaboradores | Las personas que hacen los trabajos, con su especialidad, correo y estado. | Usuarios, si querés vincular uno. |
+| Empresas y sucursales | Sedes y depósitos, con ciudad, dirección, responsable y estado. | Usuarios, si querés asignar un responsable. |
+| Proveedores | Quienes te abastecen de repuestos e insumos, con rubro, correo y estado. | Nada: los rubros vienen cargados. |
+| Reportes | Indicadores clave del negocio y desempeño del equipo. | Datos cargados en los demás módulos. |
+| Usuarios y permisos | Crear usuarios, asignar roles, suspender cuentas y restablecer contraseñas. Solo el Administrador. | Nada. |
+| Configuración | Datos y preferencias de la empresa. Solo el Administrador las modifica. | Nada. |
+| Manual de usuario | Esta guía, dentro de la app (`/manual`). | Nada. |
+
+## Contraseñas y acceso
+
+- **Ingresar.** Podés entrar con tu nombre de usuario o con tu correo, más tu contraseña. Marcá **Mantener la sesión iniciada** para no tener que ingresar cada vez: la sesión dura 30 días. Sin esa opción, dura 8 horas. Usala solo en un equipo propio. Tu contraseña nunca se guarda en el navegador.
+- **Cambiar tu contraseña.** Abrí el menú con tu nombre, arriba a la derecha, y elegí **Cambiar contraseña**. Escribí la actual, después la nueva (de 8 a 100 caracteres, con letras y números, distinta de la actual) y repetila. Al cambiarla se cierran tus sesiones abiertas en otros dispositivos. Los errores al escribir la contraseña actual cuentan para el bloqueo de abajo.
+- **Contraseña provisoria.** Vale 24 horas. Si venció, pedile al Administrador una nueva con **Restablecer contraseña**. Al generarla, tu contraseña anterior deja de valer.
+- **Bloqueo.** Cinco intentos fallidos seguidos bloquean el ingreso durante 15 minutos. Esperá y volvé a intentar.
+- **Cuenta suspendida.** Un Administrador puede suspender una cuenta en **Usuarios y permisos**. Al suspenderla se cierran todas sus sesiones y no puede ingresar. Solo el Administrador puede reactivarla: pedir una provisoria no la reactiva, y GESNOVA lo rechaza.
+- **Olvidé mi contraseña.** GESNOVA todavía no envía correos, así que no hay recuperación por correo. El enlace **¿Olvidaste tu contraseña?** todavía no existe en la pantalla de ingreso. Pedile al Administrador que use **Restablecer contraseña**.
+- **Cerrar sesión.** Abrí el menú con tu nombre y tocá **Cerrar sesión**. GESNOVA pide confirmar. Para volver a entrar, ingresá con tu usuario y tu contraseña.
 
 ## Preguntas frecuentes
 
 ### No tengo mi contraseña provisoria
 
-Pedísela al administrador de tu empresa. Si pasaron más de 24 horas, la provisoria venció y te va a dar una nueva. Ojo: al pedir una nueva, tu contraseña actual deja de valer.
+Pedísela al Administrador de tu empresa. Si la provisoria venció, te va a dar una nueva, y tu contraseña anterior deja de valer.
 
 ### El sistema dice que el ingreso está bloqueado
 
@@ -56,11 +111,43 @@ Hubo 5 intentos fallidos seguidos. Esperá 15 minutos y volvé a intentar.
 
 ### El sistema dice que mi cuenta está suspendida
 
-Comunicate con el administrador de tu empresa.
+Comunicate con el Administrador de tu empresa: solo él puede reactivarla.
+
+### No veo los botones Nuevo, Editar o Eliminar
+
+Tu rol es Solo lectura, o su rol no incluye escribir en esa pantalla. En Usuarios y permisos y en Configuración, los botones de escritura son solo para el Administrador. Pedile a tu Administrador que revise tu rol.
+
+### No puedo borrar un cliente
+
+GESNOVA no borra un registro que tiene datos asociados, como un cliente con órdenes de trabajo o equipos. Editalo y marcalo como Inactivo.
+
+### ¿Puedo cambiar mi propio rol o suspender mi cuenta?
+
+No. La pantalla lo impide, y tampoco podés eliminarte ni restablecer tu propia contraseña. Lo tiene que hacer otro Administrador.
+
+### Me dice que el correo, el usuario o el RUC ya existe
+
+Son únicos en todo GESNOVA, aunque pertenezcan a otra empresa, y no distinguen mayúsculas. Revisá si ya están cargados, o usá otros datos.
+
+### No le llegó la contraseña provisoria a un usuario
+
+GESNOVA no envía correos. La provisoria se muestra una sola vez, al crear el usuario o al restablecerla. Entregásela en mano. Si no la copiaste, restablecela de nuevo.
+
+### ¿Otra empresa puede ver mis datos?
+
+No. Cada empresa ve solo sus propios datos.
+
+### ¿Por qué no puedo cargar gastos o productos?
+
+Todavía no hay pantalla para cargar gastos. Productos todavía no está disponible: el stock se gestiona en Inventario.
 
 ---
 
 # Notas de implementación
+
+## Historia y decisiones
+
+Antes del 10/12/2026 no había registro abierto: la empresa se cargaba en la base y cada persona dependía de un administrador para tener empresa y rol. Decisión de Jose, 10/12/2026: una empresa nueva se registra sola, y su administrador crea los usuarios de su equipo. "Solicitar acceso" para una persona suelta sigue fuera de alcance.
 
 ## Dónde se guarda cada regla
 
@@ -91,10 +178,20 @@ Todo está en `USUARIOS` y `SESIONES`, en los scripts de [database/](database/).
 10. **Suspender:** poner `ESTADO` en `Suspendido` y borrar todas las sesiones del usuario.
 11. **Empresa y rol:** se obtienen siempre de la sesión en el servidor, nunca de lo que envíe el navegador.
 
+## Estado de la prueba (10/12/2026)
+
+Escrito, con `npx tsc --noEmit` sin errores y `npm test` 11/11. **No probado contra ORDS ni en el navegador**: desde el entorno de desarrollo no se pudo llamar a oracleapex.com. Pendiente:
+
+- Reejecutar `database/gesnova_api.sql` en APEX. No borra datos. Si termina bien, la última consulta muestra 32 objetos válidos, 0 inválidos y 78 endpoints ([docs/api.md](docs/api.md), sección 7). Hasta hacerlo, `auth/registro` no existe en la base: `POST /api/ords/auth/registro` responde 404. Es este paso pendiente, no un error del front.
+- Si se usan los datos de `database/gesnova_oracle.sql`, generar la provisoria del usuario `admin` con `BEGIN PKG_AUTH.CLAVE_INICIAL('admin'); END;`. La provisoria se imprime con `DBMS_OUTPUT`.
+- Probar `/registro`, el ingreso y el CRUD contra ORDS y en el navegador ([TESTING_GUIA.md](TESTING_GUIA.md)).
+- Mantener igual la pantalla Manual de usuario (`/manual`, [src/routes/manual.tsx](src/routes/manual.tsx)) y esta guía: el texto de los primeros pasos, roles y contraseñas debe coincidir.
+- Recuperación de contraseña por correo: sin servicio de correo, no está.
+
 ## Requisitos previos
 
 - Un servicio de envío de correo, para la recuperación de contraseña. Pendiente: hoy las provisorias las entrega el administrador.
-- Los endpoints de autenticación (`auth/*`): escritos en `database/gesnova_api.sql`, pendientes de ejecutar y probar.
+- Los endpoints de autenticación (`auth/*`): escritos en `database/gesnova_api.sql` y publicados en ORDS, sin prueba en vivo (ver [docs/api.md](docs/api.md), sección 9).
 - Una carga inicial: ya viene en `database/gesnova_oracle.sql` (empresa, roles, categorías y el usuario `admin`). La contraseña provisoria del administrador se genera con `BEGIN PKG_AUTH.CLAVE_INICIAL('admin'); END;`.
 
 ## Valores definidos
@@ -113,21 +210,27 @@ La API implementada en [database/gesnova_api.sql](database/gesnova_api.sql) se a
 - **Intentos:** los errores al cambiar la contraseña cuentan para el mismo bloqueo de 5 intentos y 15 minutos que el ingreso.
 - **Sesión:** 8 horas, o 30 días con "Mantener la sesión iniciada".
 - **Roles:** "Solo lectura" solo consulta, salvo marcar notificaciones como leídas. Usuarios y datos de la empresa solo los modifica un Administrador. El resto lee y modifica.
-- **Catálogos:** `ROLES` y `CATEGORIAS` son globales: solo lectura por API. No hay alta de empresas por API.
+- **Catálogos:** `ROLES` y `CATEGORIAS` son globales: solo lectura por API.
+- **Alta de empresas:** `POST auth/registro` (sin sesión) crea la empresa y su primer Administrador. Antes no había alta por API: la empresa se cargaba en la base. Ver [docs/api.md](docs/api.md), sección 2.
 
 ## Cambios en el frontend
 
-| Archivo | Cambio |
+Estado al 10/12/2026 (Jose). Lo que ya está hecho se marca como **Hecho**.
+
+| Archivo | Estado |
 |---|---|
-| [src/routes/login.tsx](src/routes/login.tsx) | Campo "Usuario o correo", contraseña mínima de 8, enlace de recuperación y **Mantener la sesión iniciada**. Quitar "Crear cuenta" y el aviso de modo demostración. |
-| Nuevas pantallas | Recuperar contraseña y definir contraseña definitiva. |
-| [src/lib/auth.ts](src/lib/auth.ts) | Reemplazar la sesión en `localStorage` por la sesión del servidor. |
-| [src/routes/usuarios.tsx](src/routes/usuarios.tsx) | Agregar el campo de nombre de usuario. |
-| [src/components/app/AppShell.tsx](src/components/app/AppShell.tsx) | Confirmar antes de cerrar sesión y mostrar el rol real, que hoy es fijo. |
-| [src/routes/configuracion.tsx](src/routes/configuracion.tsx) | Sumar el cambio de contraseña, al que lleva **Mi perfil**. |
+| [src/routes/login.tsx](src/routes/login.tsx) | **Hecho:** campo "Usuario o correo", **Mantener la sesión iniciada**, sin "Crear cuenta" ni aviso de demostración. Enlace "¿Tu empresa todavía no usa GESNOVA? Registrala" a `/registro`. **Pendiente:** el enlace "¿Olvidaste tu contraseña?" y la recuperación, que dependen del correo. |
+| [src/routes/registro.tsx](src/routes/registro.tsx) | **Hecho:** alta de empresa y de su administrador, con validación por campo. El RUC, el usuario o el correo repetidos se marcan en su campo. Usa la misma regla de contraseña que [src/routes/cambiar-clave.tsx](src/routes/cambiar-clave.tsx) ([src/lib/clave.ts](src/lib/clave.ts)). **Pendiente:** prueba en navegador y contra ORDS. |
+| Definir contraseña definitiva | **Hecho:** [src/routes/cambiar-clave.tsx](src/routes/cambiar-clave.tsx). Es obligatorio al entrar con la provisoria y voluntario desde el menú del usuario ("Cambiar contraseña"). Reglas: 8 a 100 caracteres, con letras y números, distinta de la actual. |
+| Recuperar contraseña | **Pendiente:** depende del servicio de correo. |
+| [src/lib/auth.ts](src/lib/auth.ts) | **Hecho:** la sesión la da el servidor (`token`, `vence_en`, `usuario`). Se guarda en `sessionStorage`, o en `localStorage` con "Mantener la sesión iniciada". |
+| [src/routes/usuarios.tsx](src/routes/usuarios.tsx) | **Hecho:** campo de nombre de usuario. La provisoria se muestra una sola vez, con botón Copiar ([ClaveProvisoriaDialog](src/components/app/ClaveProvisoriaDialog.tsx)), al crear un usuario y al elegir "Restablecer contraseña". Nadie puede borrarse ni restablecerse la contraseña a sí mismo. |
+| [src/components/app/AppShell.tsx](src/components/app/AppShell.tsx) | **Hecho:** confirma antes de cerrar sesión y muestra el rol real de la sesión. |
+| [src/routes/manual.tsx](src/routes/manual.tsx) | **En desarrollo (10/12/2026):** pantalla Manual de usuario (`/manual`), en Administración. Su texto tiene que coincidir con esta guía. |
+| [src/routes/configuracion.tsx](src/routes/configuracion.tsx) | **Pendiente:** **Mi perfil** (menú del usuario) abre esta pantalla, que muestra los datos de la empresa y no los de la cuenta. El cambio de contraseña está en el menú, como "Cambiar contraseña". Falta decidir si la cuenta tiene pantalla propia. |
 
 ## Qué no se trasladó del manual original
 
 - **Huella o rostro, y guardar la contraseña en el dispositivo:** son funciones de una app móvil; GESNOVA es web.
-- **Registro abierto ("Solicitar acceso"):** cada usuario necesita empresa y rol, que asigna un administrador.
+- **Registro abierto de usuarios ("Solicitar acceso"):** sigue fuera de alcance: cada usuario necesita empresa y rol, que asigna un administrador. Lo que sí existe desde el 10/12/2026 es el registro de una empresa nueva (ver [Primeros pasos para el Administrador](#primeros-pasos-para-el-administrador), paso 1).
 - **Desactivar la propia cuenta y reactivarla con una provisoria:** en un sistema de empresa, una persona suspendida no debe poder reactivarse sola.

@@ -1,13 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CrudPage } from "@/components/app/CrudPage";
-import { clientes } from "@/data/mock";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/clientes")({
   head: () => seo("Clientes", "Gestión de clientes en GESNOVA."),
   component: () => (
     <CrudPage
-      storeKey="clientes" seed={clientes} title="Clientes" entity="cliente"
+      resource="clientes" title="Clientes" entity="cliente"
       description="Empresas y particulares que contratan tus servicios."
       searchKeys={["nombre", "contacto", "email", "ciudad"]}
       filterKey="estado" filterOptions={["Activo", "Inactivo"]}
@@ -28,7 +27,7 @@ export const Route = createFileRoute("/clientes")({
         { key: "ciudad", label: "Ciudad" },
         { key: "tipo", label: "Tipo", type: "select", options: ["Empresa", "Particular"] },
         { key: "estado", label: "Estado", type: "select", options: ["Activo", "Inactivo"] },
-        { key: "alta", label: "Fecha de alta", type: "date" },
+        { key: "fecha_alta", label: "Fecha de alta", type: "date", hint: "Si la dejás vacía, se usa la fecha de hoy." },
       ]}
     />
   ),

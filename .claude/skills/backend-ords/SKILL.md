@@ -1,74 +1,67 @@
 ---
 name: backend-ords
-description: Convenciones para escribir o revisar el backend Oracle de este proyecto — scripts backend/<tabla>.sql idempotentes con paquete PKG_<TABLA>_ETHOS y handlers ORDS en el módulo ethos. Usar al crear o modificar endpoints, paquetes PL/SQL, tablas, triggers _JNTRG o permisos por página. Reemplaza, para este repo, a nodejs/nestjs/postgresql/rest-api-design/database-migrations.
+description: Convenciones para escribir o revisar el backend Oracle de GESNOVA — database/gesnova_oracle.sql (modelo) y database/gesnova_api.sql (paquetes PKG_API, PKG_AUTH, PKG_GENERAL, PKG_<TABLA> y módulo ORDS gesnova.api). Usar al crear o modificar endpoints, paquetes PL/SQL, tablas, vistas o roles. Reemplaza, para este repo, a nodejs/nestjs/postgresql/rest-api-design/database-migrations.
 ---
 
 # Backend Oracle APEX / ORDS
 
-La fuente de verdad es `backend/README.md`. Esta skill es el checklist; ante la duda, lee la
-sección citada.
+Fuentes de verdad: `docs/api.md`, `docs/base-de-datos.md` y el encabezado de
+`database/gesnova_api.sql`. Esta skill es el checklist.
 
-## Antes de escribir
+## Los scripts
 
-- [ ] Leer en `backend/README.md`: la tabla de scripts (orden y dependencias), *Pasar una
-      página de APEX: el backend*, *Agregar un endpoint de negocio* y la sección del módulo.
-- [ ] Elegir un script modelo existente y copiar su estructura:
-  - catálogo de un nombre → `paises.sql`
-  - tabla nueva que pasa Jose (crear si no existe + `_JN` + `_JNTRG`) → `envios_graficas.sql`
-  - preflight `OPTIONS` a prueba de fallos → `intervenciones.sql`
-  - ficha grande con listas (JSON en un campo `datos`) → `facilitadores.sql`
-  - tabla compartida con otra app (verificación previa, cero DDL) →
-    `periodos_postulacion.sql`, `postulantes_facilitadores.sql`
-- [ ] ¿La tabla la usa otra app? Entonces: **nada de DDL** si existe, verificación previa de
-      solo lectura en el encabezado, no borrar ni "limpiar" datos que la otra app muestre.
+| Script | Qué hace | ¿Reejecutable? |
+| --- | --- | --- |
+| `database/gesnova_oracle.sql` | 18 tablas, 6 vistas `V_*`, índices, trigger y datos semilla | **Borra todas las tablas y datos** y las recrea |
+| `database/gesnova_api.sql` | 16 paquetes + módulo ORDS `gesnova.api` (77 endpoints) | Sí: `CREATE OR REPLACE` + `DEFINE_MODULE` reemplaza el módulo |
+| `database/gesnova_postgres.sql` | Historia (Postgres descartado) | No se mantiene |
 
-## Reglas del script
+Orden: primero `gesnova_oracle.sql`, después `gesnova_api.sql`. Los corre Jose en APEX
+(SQL Workshop → SQL Scripts). Nadie los ejecuta desde aquí.
 
-- `backend/<tabla>.sql` (sin prefijo `ethos_`), un paquete `PKG_<TABLA>_ETHOS` por tabla.
-- **Idempotente**: `[SKIP]` si el objeto existe; `CREATE OR REPLACE` en paquetes; nunca
-  `ORDS.DEFINE_MODULE` (lo define solo `auth.sql`).
-- ASCII. Textos con ñ/tildes con `UNISTR('a\00f1o')`; en `UNION`, `TO_CHAR(UNISTR(...))`.
-- **Ningún `BOOLEAN` de PL/SQL dentro de un SQL** (ni `INSERTING`): antes de 23ai no compila y
-  deja INVALID el paquete entero. Banderas `VARCHAR2(1)` `'S'`/`'N'`.
-- Un archivo de Cloudinary en una ficha: seguir *Cloudinary* → *Un campo de archivo en una
-  ficha* de `backend/README.md` (solo si cambió + anterior → 409, borrar después del COMMIT y
-  no si otro módulo usa el enlace).
-- Encabezado que lista los endpoints que publica (método, ruta, parámetros, fecha).
-- Verificación final que imprime `[OK]` / `[WARN]` / `[INFO]`.
+Con datos reales cargados, un cambio de modelo **no** se hace reejecutando
+`gesnova_oracle.sql`: va un script `ALTER` aparte, idempotente (comprobar en el diccionario
+antes de crear).
 
-## Reglas de cada endpoint
+## Patrón de un paquete de tabla (modelo: `PKG_CLIENTES`)
 
-1. Leer `:authorization`, quitar `Bearer `, `ORDS.DEFINE_PARAMETER` del header **una vez por
-   handler** (si falta: "Token invalido o expirado" con un token bueno).
-2. `l_usuario := PKG_AUTH_ETHOS.VALIDAR_TOKEN(p_token)` → 401 si es NULL.
-3. `GET`: solo sesión. `POST`/`PUT`/`DELETE`: `PKG_ROLES_PAGINAS_ETHOS.puede(l_usuario,
-   PKG_ROLES_PAGINAS_ETHOS.pagina_de_ruta('/ruta'), 'I'|'U'|'D')` → 403 con mensaje útil.
-   Nunca un número de página fijo. Un modal usa la página de su pantalla.
-4. `p_error`: `OWA_UTIL.STATUS_LINE` **antes** de `MIME_HEADER`.
-5. Preflight `OPTIONS` en bloque aparte con el patrón `preflight(...)`.
-6. SQL dinámico solo con binds. Columnas con tilde: buscarlas en `USER_TAB_COLUMNS`.
-7. El body: ORDS bindea solo escalares; listas → un campo de texto JSON leído con `APEX_JSON`.
-8. Reportes paginados: aceptar `pagina`/`limite` y devolver `total` sin paginar (el Excel
-   baja todo).
-9. "En uso" = FK que apuntan a la tabla (salvo `_JN`), contadas por id → 409 al borrar.
-10. El id lo pone la tabla (identity/trigger). Los totales derivados los calcula el paquete.
+- `DATOS(p_id)`: `JSON_ARRAYAGG(JSON_OBJECT(...))` con claves en minúscula, fechas con
+  `TO_CHAR(..., 'YYYY-MM-DD')`, filtrado por `EMPRESA_ID = PKG_API.EMPRESA`.
+- `APLICAR(j, r)`: `r.CAMPO := PKG_API.TXT|NUM|FEC(j, 'clave', r.CAMPO)` (en `PUT` solo cambia
+  lo enviado).
+- `LISTAR` / `OBTENER`: `PKG_API.SESION(p_token)` + `PKG_API.LISTA` / `PKG_API.UNO`.
+- `CREAR`: `SESION(p_token, 'escribir')`, valores por defecto, `APLICAR`, `INSERT` con
+  `PKG_API.EMPRESA`, `PKG_API.REGISTRAR`, `COMMIT`, `UNO(..., 201)`.
+- `ACTUALIZAR`: `SELECT ... WHERE id AND EMPRESA_ID ... FOR UPDATE`, `APLICAR`, `UPDATE`,
+  `REGISTRAR`, `COMMIT`.
+- `ELIMINAR`: `DELETE ... WHERE id AND EMPRESA_ID`; `SQL%ROWCOUNT = 0` → `FALLAR(404)`;
+  `REGISTRAR`, `COMMIT`, `RESPONDER(204, NULL)`.
 
-## Bitácora
+## Reglas
 
-- `_JNTRG` de un export de APEX: reescribir `JN_ORACLE_USER` con
-  `SUBSTR(NVL(V('APP_USER'), NVL(SYS_CONTEXT('USERENV','CLIENT_IDENTIFIER'), USER)), 1, 30)`.
-- `INSERTING`/`UPDATING` no van dentro de un SQL: calcular antes en una variable.
-- `JN_DATETIME` es UTC: devolver con `- 3/24`.
-
-## Datos
-
-- Datos desalineados: la verificación los **cuenta e imprime** el `UPDATE`; no lo corre.
-- Nada de `DROP`/`TRUNCATE`/renombres/`DELETE` masivos sin aprobación explícita de Jose.
+1. **Empresa**: siempre `PKG_API.EMPRESA`; nunca un `empresa_id` recibido. Toda consulta,
+   actualización y borrado filtra por `EMPRESA_ID`.
+2. Toda FK recibida (cliente, técnico, equipo, usuario) pasa por `PKG_API.PROPIO('TABLA', id)`.
+   Una tabla nueva referenciable se agrega al `CASE` de `PROPIO`.
+3. Nivel de sesión: `leer` (GET), `escribir` (modificar; lista blanca de roles en
+   `PKG_API.SESION`), `admin` (usuarios y empresa), `clave` (solo `auth/yo` y `auth/clave`).
+4. Errores: `PKG_API.FALLAR(status, mensaje)` (400, 401, 403, 404, 409). Los ORA- los traduce
+   `PKG_API.ERROR_HTTP` (único → 409, FK hija → 409, `ORA-00054` → 429…). Mensajes en
+   español, en voseo, sin estructura interna.
+5. Cada escritura registra en `BITACORA` con `PKG_API.REGISTRAR(texto, tono)`.
+6. Endpoints: en el bloque final del módulo, con `plantilla`, `handler`, `parametro` o
+   `crud('recurso', 'PKG_X')`. El handler ya envuelve con `EXCEPTION WHEN OTHERS THEN
+   PKG_API.ERROR_HTTP` y define el header `X-Gesnova-Token` como `:token`.
+7. SQL dinámico solo con binds; nombres de objeto validados (`DBMS_ASSERT` o lista blanca).
+8. Ids por identity (`GENERATED BY DEFAULT ON NULL AS IDENTITY`). Únicos de negocio por
+   empresa: `UNIQUE (EMPRESA_ID, CODIGO)`.
+9. Contraseñas y tokens: solo por `PKG_AUTH` (hash con sal; el token se guarda como SHA-256).
 
 ## Al terminar
 
-- [ ] El contrato de `src/lib/<tabla>.ts` coincide con lo que devuelve el paquete.
-- [ ] Fila en la tabla de scripts de `backend/README.md` + sección con endpoints y decisiones.
-- [ ] Avisar: **"correr `backend/<tabla>.sql` en APEX antes de pushear el front"** y en qué
-      orden respecto de otros scripts.
-- [ ] Nadie ejecuta el `.sql` desde aquí: no hay conexión ni base de prueba; lo corre Jose.
+- [ ] Línea del endpoint en el encabezado de `gesnova_api.sql`.
+- [ ] Verificación final del script al día (hoy: 32 objetos válidos, 0 inválidos, 77
+      endpoints).
+- [ ] `docs/api.md` (y `docs/base-de-datos.md` si cambió el modelo) actualizados.
+- [ ] Avisar en qué orden correr los scripts y si alguno borra datos.
+- [ ] Nada de `DROP`/`TRUNCATE`/renombres/`DELETE` masivos sin aprobación explícita de Jose.

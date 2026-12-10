@@ -2,19 +2,28 @@
 
 Panel de gestión de operaciones para empresas de servicios técnicos: clientes, órdenes de trabajo, mantenimientos, equipos, inventario y técnicos.
 
-> Versión de demostración: los datos y la sesión se guardan en el `localStorage` del navegador.
-
 ## 📌 Estado actual
 
-Jose, 04/12/2026.
+Jose, 04/12/2026. Actualizado por Jose, 10/12/2026.
 
-- **Frontend:** demo con datos de `src/data/mock.ts` y sesión en `localStorage` (`src/lib/store.ts`, `src/lib/auth.ts`). **Todavía no consume la API.**
+- **Frontend:** consume la API de ORDS a través de un proxy del mismo origen (`src/routes/api/ords/$.ts`, ruta `/api/ords/*`). El cliente está en `src/lib/api.ts` y las consultas en `src/lib/queries.ts`. Se eliminaron `src/data/mock.ts` y `src/lib/store.ts`: ya no hay datos de demostración. La sesión la da el servidor y se guarda en `sessionStorage`, o en `localStorage` con "Mantener la sesión iniciada". Por ahora no se usa CORS, porque el front llama siempre por el proxy.
 - **Base de datos:** Oracle en Autonomous Database de [oracleapex.com](https://oracleapex.com), con APEX. Es el motor elegido. PostgreSQL, Supabase y Firebase Data Connect quedan descartados. Ver [docs/base-de-datos.md](docs/base-de-datos.md).
-- **Backend (API REST en ORDS):** escrito en [database/gesnova_api.sql](database/gesnova_api.sql), con 77 endpoints bajo `https://oracleapex.com/ords/gesnova/api/`. **Está en revisión: no se ejecutó ni se probó contra la base.** Ver [docs/api.md](docs/api.md).
+- **Backend (API REST en ORDS):** publicada en ORDS, con el alias `gesnova` y el módulo `gesnova.api` (base `/api/`). Catálogos: OpenAPI en `https://oracleapex.com/ords/gesnova/open-api-catalog/api/` (78 endpoints) y metadatos en `https://oracleapex.com/ords/gesnova/metadata-catalog/` (20 recursos con GET). Ver [docs/api.md](docs/api.md).
+- **Autoregistro de empresas (10/12/2026):** la ruta `/registro` y `POST auth/registro` crean una empresa nueva. Quien se registra queda como Administrador con la sesión iniciada, y desde Usuarios da de alta a los de su empresa. Para tenerlo en la base, reejecutar [database/gesnova_api.sql](database/gesnova_api.sql) en APEX: no borra datos, y `gesnova_oracle.sql` no cambia. Escrito, con `tsc` y tests sin errores; sin probar contra ORDS ni en navegador, y el `.sql` todavía no se reejecutó en APEX. Riesgos abiertos (sin verificación de correo ni límite por IP): ver [docs/api.md](docs/api.md), sección 9.
+- **Sin probar en vivo:** desde el entorno de desarrollo no se llamó al servidor real. Falta confirmar que los errores lleguen con su status (401, 403…) y no como 200; que funcionen el login y el CRUD de punta a punta; si ya se corrió `PKG_AUTH.CLAVE_INICIAL('admin')`; y si ORDS acepta los parámetros de `reportes/calendario` y `reportes/resumen` como query string.
+- **Validación del front:** `npx tsc --noEmit` sin errores y `npm test` con 11 tests que pasan. `npm run build` compila según el agente que hizo el cambio (no lo volvimos a correr). ESLint marca cerca de 1.700 errores `prettier/prettier`, en su mayoría previos al cambio.
+
+### Pasos pendientes
+
+Jose, 10/12/2026. Hasta hacer el primero, `/registro` no funciona contra la base real:
+
+1. **Reejecutar `database/gesnova_api.sql` en APEX.** No borra datos. Si termina bien, la última consulta muestra 32 objetos válidos, 0 inválidos y 78 endpoints. Hasta hacerlo, `POST /api/ords/auth/registro` responde 404: es este paso pendiente, no un error del front ([docs/api.md](docs/api.md), sección 7).
+2. **Primer administrador, si usás los datos iniciales.** Con el seed de `database/gesnova_oracle.sql`, generá la provisoria del usuario `admin` con `BEGIN PKG_AUTH.CLAVE_INICIAL('admin'); END;`. La provisoria se imprime con `DBMS_OUTPUT`.
+3. **Probar `/registro` y el ingreso contra ORDS.** Seguir [TESTING_GUIA.md](TESTING_GUIA.md), secciones "Login y sesión contra la API" y "Registro de empresa".
 
 ## 🚀 Inicio rápido
 
-Requiere Node.js 18+.
+Requiere Node.js. `package.json` no declara una versión mínima.
 
 ```sh
 npm install
@@ -22,6 +31,12 @@ npm run dev
 ```
 
 La aplicación queda disponible en `http://localhost:8080`.
+
+Variable de servidor opcional: `ORDS_URL`, la base de la API que usa el proxy `/api/ords/*`. Si no se define, vale `https://oracleapex.com/ords/gesnova/api`. Se lee solo en el servidor (`src/routes/api/ords/$.ts`) y no llega al navegador. No hay ambiente de prueba: `npm run dev` escribe en la API real, así que probá con datos que puedas borrar.
+
+## 🧭 Primeros pasos
+
+Quien administra la empresa se registra en `/registro`, completa **Configuración**, carga sucursales y usuarios, y después técnicos, clientes, equipos y órdenes. Los pasos, con los campos obligatorios de cada pantalla, están en [MANUAL_USUARIO.md](MANUAL_USUARIO.md). La misma guía está en la app: pantalla **Manual de usuario** (`/manual`), en Administración.
 
 ## 📋 Scripts
 
@@ -77,6 +92,7 @@ Seguridad: Garantizada a nivel de BD + API
 
 ### Guías de desarrollo
 
+- **[ONBOARDING.md](ONBOARDING.md)** — Arquitectura, cómo levantar el proyecto contra ORDS y cómo agregar una pantalla o un módulo
 - **[RESPONSIVE.md](RESPONSIVE.md)** — Mobile-first, breakpoints, touch targets 44px, tarjetas en móvil, diálogos, testing
 - **[ACCESIBILIDAD.md](ACCESIBILIDAD.md)** — WCAG 2.1 AA, foco visible, aria-labels, aria-invalid, contraste, herramientas
 - **[PERFORMANCE.md](PERFORMANCE.md)** — Bundle size, lazy-loading, code-split, checklist, monitoreo
@@ -85,16 +101,16 @@ Seguridad: Garantizada a nivel de BD + API
 - **[DATABASE_AUDIT.md](DATABASE_AUDIT.md)** — Auditoría schema SQL vs frontend, tablas que faltan (nada), plan de integración
 - **[MULTITENANT_VERIFICACION.md](MULTITENANT_VERIFICACION.md)** — Verificación: Schema es 100% multi-tenant, isolación garantizada a nivel BD
 - **[docs/base-de-datos.md](docs/base-de-datos.md)** — Modelo de datos en Oracle (APEX): tablas, vistas, claves foráneas, instalación
-- **[docs/api.md](docs/api.md)** — API REST en ORDS: URL base, login, permisos por rol, endpoints y claves JSON (escrita, pendiente de ejecutar)
+- **[docs/api.md](docs/api.md)** — API REST en ORDS: URL base, login, permisos por rol, endpoints y claves JSON (publicada en ORDS; sin prueba en vivo de punta a punta)
 - **[FIREBASE_DATACONNECT_SETUP.md](FIREBASE_DATACONNECT_SETUP.md)** — **Descartado.** Firebase Data Connect no es el camino de la base; se conserva como historia
-- **[MANUAL_USUARIO.md](MANUAL_USUARIO.md)** — Guía de acceso, login, funcionalidades y diferencias con la API
+- **[MANUAL_USUARIO.md](MANUAL_USUARIO.md)** — Manual de usuario: primeros pasos, roles, módulos, contraseñas y preguntas frecuentes. Es el mismo contenido de la pantalla Manual de usuario (`/manual`); las notas de implementación están al final
 
 ### Convenciones del proyecto
 
 - **Frontend:** TanStack Start, React 19, Vite, Tailwind CSS 4, shadcn/ui
 - **UI:** Componentes reutilizables en `src/components/ui/` y `src/components/app/`
 - **Routing:** TanStack Router con file-based routes en `src/routes/`
-- **Datos:** Mock en `src/data/mock.ts`, localStorage con `src/lib/store.ts`
+- **Datos:** API de ORDS por el proxy `/api/ords/*` (`src/routes/api/ords/$.ts`). Cliente en `src/lib/api.ts` y consultas con React Query en `src/lib/queries.ts`. Ya no hay mock: los datos vienen de la API. Lo único que se guarda en el navegador es la sesión (`sessionStorage`, o `localStorage` con "Mantener la sesión iniciada").
 
 ---
 
@@ -233,16 +249,16 @@ Más: [PERFORMANCE.md](PERFORMANCE.md)
 | TanStack Router | 1.170 | Routing file-based |
 | Tailwind CSS | 4 | Utility-first CSS |
 | shadcn/ui | Latest | Componentes Radix pre-estilizados |
-| React Hook Form | 7.71 | Formularios sin dependencias |
+| React Hook Form | 7.71 | Formularios |
 | Recharts | 2.15 | Gráficos (lazy-loaded) |
-| Oracle (APEX + ORDS) | Autonomous Database | Base de datos y API REST (escritas, pendientes de ejecutar) |
+| Oracle (APEX + ORDS) | Autonomous Database | Base de datos y API REST (API publicada en ORDS; sin prueba en vivo) |
 
 ---
 
 ## 🚀 Deploy
 
-Ver [MANUAL_USUARIO.md](MANUAL_USUARIO.md) para arquitectura, login, notas de implementación.
+No hay una guía de deploy en el repo. La arquitectura está en [ONBOARDING.md](ONBOARDING.md), y el acceso y las notas de implementación, en [MANUAL_USUARIO.md](MANUAL_USUARIO.md).
 
 ---
 
-**Última actualización:** 4 de diciembre de 2026 | [Ver cambios](MEJORAS_RESUMEN.md)
+**Última actualización:** 10/12/2026 (Jose) | [Ver cambios](MEJORAS_RESUMEN.md)

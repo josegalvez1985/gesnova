@@ -36,7 +36,7 @@
 | **roles** | RBAC (Administrador, Supervisor, Técnico, etc.) | Permisos por página | ⏳ Implementar |
 | **categorias** | Tipos de servicios/equipos/productos | Clasificación | ✅ Usada |
 | **sucursales** | Multi-sucursal | No visible en front | ✅ Schema listo |
-| **notificaciones** | Alertas del sistema | Demo en header | ✅ Pronto |
+| **notificaciones** | Alertas del sistema | API en el header (desde 10/12/2026) | ✅ Pronto |
 | **bitacora** | Auditoría de cambios | Logging de acciones | ✅ Schema listo |
 | **gastos** | Desglose de costos | Para reportes | ✅ Pronto |
 
@@ -109,12 +109,13 @@ Ejecutar `database/gesnova_oracle.sql` y después `database/gesnova_api.sql` en 
 
 ### Fase 2: Backend + API (ORDS)
 
-Hecho en `database/gesnova_api.sql`, en vez de `src/server.ts` con Nitro: 77 endpoints bajo `https://oracleapex.com/ords/gesnova/api/` (por ejemplo, `GET clientes`, `POST clientes`, `PUT clientes/:id`, `DELETE clientes/:id`). Escrito, pendiente de ejecutar y probar. Ver [docs/api.md](docs/api.md).
+Hecho en `database/gesnova_api.sql`, en vez de `src/server.ts` con Nitro: 78 endpoints bajo `https://oracleapex.com/ords/gesnova/api/` (por ejemplo, `GET clientes`, `POST clientes`, `PUT clientes/:id`, `DELETE clientes/:id`). Publicada en ORDS el 10/12/2026 con 77 endpoints: `auth/registro` se agregó después, y aparece al reejecutar `gesnova_api.sql`. Sin prueba en vivo todavía. Ver [docs/api.md](docs/api.md).
 
 ### Fase 3: Conectar Frontend (2 semanas)
 ```
 Reemplazar mock.ts (localStorage) por React Query (fetch desde API)
 ```
+Hecho el 10/12/2026 (Jose): `src/data/mock.ts` y `src/lib/store.ts` se eliminaron. El front llama a la API por el proxy `/api/ords/*` (`src/routes/api/ords/$.ts`), con el cliente en `src/lib/api.ts` y React Query en `src/lib/queries.ts`. Pendiente: probarlo contra ORDS real.
 
 ### Fase 4: Autenticación Real (1 semana)
 ```
@@ -157,6 +158,8 @@ Se eligió Oracle en oracleapex.com (Autonomous Database, con APEX y ORDS), conf
 
 **Próximo paso:** ejecutar `gesnova_oracle.sql` y `gesnova_api.sql` en APEX, probar la API y después conectar el frontend.
 
+*Actualizado 10/12/2026 (Jose): el front ya consume la API por el proxy `/api/ords/*`. Falta reejecutar `gesnova_api.sql` en APEX y probar el front contra ORDS.*
+
 ¿Comenzamos?
 
 ---
@@ -165,8 +168,8 @@ Se eligió Oracle en oracleapex.com (Autonomous Database, con APEX y ORDS), conf
 
 - [x] Decidir la base: Oracle (APEX) con ORDS
 - [ ] Setup inicial (ejecutar `gesnova_oracle.sql` y `gesnova_api.sql` en APEX)
-- [ ] Cliente HTTP en el frontend hacia la API (reemplaza `/src/lib/db.ts`, que no aplica con ORDS)
-- [ ] Tipos TypeScript para las respuestas de la API (ver docs/api.md, sección 6)
-- [x] Endpoints CRUD en ORDS (`database/gesnova_api.sql`): escritos, pendientes de probar
-- [ ] Reemplazar `src/data/mock.ts` por React Query
+- [x] Cliente HTTP en el frontend hacia la API (`src/lib/api.ts`; `/src/lib/db.ts` no aplica con ORDS)
+- [ ] Tipos TypeScript para las respuestas de la API (ver docs/api.md, sección 6).
+- [x] Endpoints CRUD en ORDS (`database/gesnova_api.sql`): publicados, sin prueba en vivo
+- [x] Reemplazar `src/data/mock.ts` por React Query (10/12/2026)
 - [ ] Testing contra BD real

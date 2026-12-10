@@ -1,17 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CrudPage } from "@/components/app/CrudPage";
-import { servicios } from "@/data/mock";
-import { money } from "@/lib/store";
+import { money } from "@/lib/format";
+import { useOpciones } from "@/lib/queries";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/servicios")({
   head: () => seo("Servicios", "Catálogo de servicios en GESNOVA."),
-  component: () => (
+  component: Servicios,
+});
+
+function Servicios() {
+  const categorias = useOpciones("categorias");
+  return (
     <CrudPage
-      storeKey="servicios" seed={servicios} title="Servicios" entity="servicio"
+      resource="servicios" title="Servicios" entity="servicio"
       description="Catálogo de servicios ofrecidos, con precios y duración estimada."
       searchKeys={["nombre", "descripcion", "categoria"]}
-      filterKey="categoria" filterOptions={["Climatización", "Electricidad", "Redes", "Refrigeración", "Plomería", "Ascensores", "Consultoría"]}
+      filterKey="categoria" filterOptions={categorias.map((c) => c.label)}
       columns={[
         { key: "nombre", label: "Servicio", className: "font-medium" },
         { key: "categoria", label: "Categoría", badge: true },
@@ -22,11 +27,11 @@ export const Route = createFileRoute("/servicios")({
       fields={[
         { key: "nombre", label: "Nombre del servicio", required: true, full: true },
         { key: "descripcion", label: "Descripción", type: "textarea" },
-        { key: "categoria", label: "Categoría", type: "select", options: ["Climatización", "Electricidad", "Redes", "Refrigeración", "Plomería", "Ascensores", "Consultoría"] },
+        { key: "categoria_id", label: "Categoría", type: "select", options: categorias, required: true },
         { key: "duracion", label: "Duración estimada" },
         { key: "precio", label: "Precio", type: "number", required: true },
         { key: "estado", label: "Estado", type: "select", options: ["Activo", "Inactivo"] },
       ]}
     />
-  ),
-});
+  );
+}

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -12,7 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { AppShell } from "@/components/app/AppShell";
-import { useSession } from "@/lib/auth";
+import { patchUsuario, useSession } from "@/lib/auth";
+import { usePerfil } from "@/lib/queries";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -129,9 +130,31 @@ function Gate() {
   const session = useSession();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const isLogin = path === "/login";
-  useEffect(() => { if (session === null && !isLogin) navigate({ to: "/login" }); }, [session, isLogin, navigate]);
+  const qc = useQueryClient();
+  const isLogin = path === "/login" || path === "/registro";
+  const isClave = path === "/cambiar-clave";
+  const obligada = !!session?.usuario.cambiar_clave;
+  const perfil = usePerfil();
+
+  // Sin sesión: a /login y limpiar los datos en caché de la sesión anterior.
+  useEffect(() => {
+    if (session === null) {
+      qc.clear();
+      if (!isLogin) navigate({ to: "/login" });
+    }
+  }, [session, isLogin, navigate, qc]);
+
+  // Contraseña provisoria pendiente: solo se puede usar la pantalla de cambio.
+  useEffect(() => {
+    if (obligada && !isClave && !isLogin) navigate({ to: "/cambiar-clave" });
+  }, [obligada, isClave, isLogin, navigate]);
+
+  // Revalida la sesión al cargar (auth/yo) y sincroniza los datos del usuario.
+  useEffect(() => { if (perfil.data) patchUsuario(perfil.data); }, [perfil.data]);
+
   if (isLogin) return <Outlet />;
   if (!session) return <div className="min-h-screen bg-background" />;
+  if (isClave) return <Outlet />;
+  if (obligada) return <div className="min-h-screen bg-background" />;
   return <AppShell><Outlet /></AppShell>;
 }

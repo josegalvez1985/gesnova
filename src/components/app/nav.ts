@@ -1,4 +1,4 @@
-import { LayoutDashboard, CalendarDays, Activity, Users, Wrench, ClipboardList, Settings2, Cpu, Package, Boxes, HardHat, Building2, Truck, BarChart3, ShieldCheck, Settings } from "lucide-react";
+import { LayoutDashboard, CalendarDays, Activity, Users, Wrench, ClipboardList, Settings2, Cpu, Package, Boxes, HardHat, Building2, Truck, BarChart3, ShieldCheck, Settings, BookOpen } from "lucide-react";
 
 export const NAV = [
   { label: "Principal", items: [
@@ -24,5 +24,6 @@ export const NAV = [
     { title: "Reportes", to: "/reportes", icon: BarChart3 },
     { title: "Usuarios y permisos", to: "/usuarios", icon: ShieldCheck },
     { title: "Configuración", to: "/configuracion", icon: Settings },
+    { title: "Manual de usuario", to: "/manual", icon: BookOpen },
   ]},
 ] as const;

@@ -17,12 +17,20 @@ npm run dev
 
 # 3. Abrir en navegador
 # http://localhost:8080
-# Deberías ver el login (usuario/contraseña cualquier cosa)
+# Deberías ver la pantalla de ingreso (con ORDS real: ver "Levantarlo contra ORDS")
 
 # 4. Verificar que funciona
-npm run build  # Debe terminar en ~450ms sin errores
-npm run lint   # Sin warnings en archivos clave
+npm run build  # Debe terminar sin errores
+npm run lint   # Tiene errores previos de prettier: ver README, sección Estado actual
 ```
+
+---
+
+### Levantarlo contra ORDS
+
+`npm run dev` usa la API real de ORDS: la URL sale de `ORDS_URL` o, si no está definida, de `https://oracleapex.com/ords/gesnova/api`. **No hay ambiente de prueba.** Lo que se crea, edita o borra queda en la base real. Probá con datos que puedas borrar, y no cambies el rol ni suspendas la cuenta que estás usando.
+
+Si `database/gesnova_api.sql` todavía no se reejecutó en APEX, hacerlo antes de probar (no borra datos). Con los datos iniciales, la provisoria de `admin` se genera con `BEGIN PKG_AUTH.CLAVE_INICIAL('admin'); END;`. Detalles en [docs/api.md](docs/api.md), sección 7, y en [TESTING_GUIA.md](TESTING_GUIA.md), sección "Login y sesión contra la API".
 
 ---
 
@@ -35,6 +43,9 @@ gesnova/
 ├── src/
 │   ├── routes/           # Páginas (file-based routing)
 │   │   ├── login.tsx
+│   │   ├── registro.tsx  → Alta de empresa (/registro)
+│   │   ├── cambiar-clave.tsx → Contraseña definitiva y cambio de contraseña
+│   │   ├── manual.tsx    → Manual de usuario (/manual)
 │   │   ├── clientes.tsx  → Tablas/CRUD
 │   │   ├── reportes.tsx  → Gráficos (Recharts)
 │   │   └── ...
@@ -46,13 +57,16 @@ gesnova/
 │   │   └── app/          # Componentes específicos de GESNOVA
 │   │       ├── AppShell.tsx    → Header + Sidebar
 │   │       ├── CrudPage.tsx    → Tabla/Tarjetas (reutilizable)
+│   │       ├── ClaveProvisoriaDialog.tsx → Muestra la provisoria una sola vez
 │   │       └── ...
 │   ├── lib/
-│   │   ├── auth.ts       → Autenticación (localStorage hoy)
-│   │   ├── store.ts      → Estado global + mock
+│   │   ├── api.ts        → Cliente HTTP hacia la API (vía proxy /api/ords/*)
+│   │   ├── queries.ts    → Hooks de React Query (listas, detalle, consultas)
+│   │   ├── auth.ts       → Sesión del servidor y permisos por rol
+│   │   ├── format.ts     → Formatos de fechas, montos y estados
+│   │   ├── constantes.ts → Opciones y constantes compartidas
 │   │   └── utils.ts
-│   ├── data/
-│   │   └── mock.ts       → Datos de prueba
+│   ├── routes/api/ords/$.ts → Proxy del mismo origen hacia ORDS (ORDS_URL)
 │   └── styles.css        → Tokens de Tailwind
 ├── RESPONSIVE.md         → Guía mobile-first
 ├── ACCESIBILIDAD.md      → Guía WCAG 2.1 AA
@@ -70,13 +84,14 @@ gesnova/
 | **TanStack Router** | 1.170 | Routing file-based |
 | **Tailwind CSS** | 4 | Utility-first CSS |
 | **shadcn/ui** | Latest | Componentes Radix pre-estilizados |
-| **React Hook Form** | 7.71 | Formularios sin dependencias |
-| **Oracle (APEX + ORDS)** | Autonomous Database | Base de datos y API REST (escritas, pendientes de ejecutar) |
+| **React Hook Form** | 7.71 | Formularios |
+| **Oracle (APEX + ORDS)** | Autonomous Database | Base de datos y API REST (la API está publicada en ORDS, sin prueba en vivo) |
 | **Recharts** | 2.15 | Gráficos (lazy-loaded) |
 
 ### Qué es cada cosa
 
-- **`CrudPage`** — Componente reutilizable para tablas/tarjetas. Recibe columnas, campos, acciones.
+- **`CrudPage`** — Tabla o tarjetas, con formulario y acciones, para un recurso de la API. Recibe `resource` (por ejemplo `clientes`), `columns`, `fields`, `searchKeys` y `filterKey`. Con la prop `admin` solo escribe el Administrador. Los datos salen de `useCrud` en `src/lib/queries.ts`.
+- **`api.ts`, `queries.ts`, `auth.ts`** — El navegador llama solo a `/api/ords/*`, que reenvía a ORDS por `src/routes/api/ords/$.ts`. `api.ts` agrega el token de sesión, `queries.ts` tiene los hooks de React Query, y `auth.ts` guarda la sesión: `usePermisos()` dice qué puede hacer el rol.
 - **`AppShell`** — Header + Sidebar. Maneja tema, notificaciones, usuario.
 - **Rutas (routes/)** — Cada archivo = una página. Importa CrudPage, pasa config.
 - **UI Components** — Botones, inputs, diálogos. Todos heredan foco visible + touch targets.
@@ -238,14 +253,13 @@ No hay regresión:
 // src/routes/clientes.tsx
 import { createFileRoute } from "@tanstack/react-router";
 import { CrudPage } from "@/components/app/CrudPage";
-import { clientes } from "@/data/mock";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/clientes")({
-  head: () => ({ title: "Clientes" }),
+  head: () => seo("Clientes", "Gestión de clientes en GESNOVA."),
   component: () => (
     <CrudPage
-      storeKey="clientes"
-      seed={clientes}
+      resource="clientes"
       title="Clientes"
       entity="cliente"
       description="Empresas y particulares que contratan tus servicios."
@@ -304,6 +318,12 @@ function MiComponente() {
 ```
 
 ---
+
+### Agregar una pantalla o un módulo
+
+- **Un CRUD** (tabla con alta, edición y baja): copiar `src/routes/clientes.tsx` y ajustar `resource`, `columns` y `fields`.
+- **Un módulo nuevo** (tabla, paquete PL/SQL y ruta ORDS), o una pantalla que no encaja en `CrudPage`: seguir la skill `modulo-nuevo` (`.claude/skills/modulo-nuevo/SKILL.md`). Cada endpoint nuevo se documenta en [docs/api.md](docs/api.md) y en el encabezado de `database/gesnova_api.sql`.
+- Un cambio en tablas, columnas o claves se documenta en [docs/base-de-datos.md](docs/base-de-datos.md).
 
 ## 6️⃣ Debugging
 
@@ -387,10 +407,10 @@ git push origin feat/algo-nuevo
 ## ❓ Preguntas frecuentes
 
 **P: ¿Dónde están los datos?**  
-R: `src/data/mock.ts`. Son arrays de objetos. Cuando el frontend se conecte, vendrán de la API de Oracle/ORDS, documentada en [docs/api.md](docs/api.md). Hoy la API está escrita y sin ejecutar.
+R: En la API de Oracle/ORDS, documentada en [docs/api.md](docs/api.md). El front la consume por el proxy `/api/ords/*` (`src/routes/api/ords/$.ts`) y las pantallas leen con los hooks de `src/lib/queries.ts`. Ya no hay datos de prueba: se eliminaron `src/data/mock.ts` y `src/lib/store.ts` (10/12/2026). La API está publicada en ORDS, pero todavía no se probó en vivo.
 
-**P: ¿Cómo agriego un campo a un formulario?**  
-R: Editar `src/data/mock.ts` para agregar la propiedad, luego agregar a `fields` en la ruta.
+**P: ¿Cómo agrego un campo a un formulario?**  
+R: Agregar la columna a la tabla (`database/gesnova_oracle.sql`) y al paquete del recurso en `database/gesnova_api.sql` (funciones `DATOS` y `APLICAR`). Después, agregar la entrada a `columns` y `fields` en la ruta.
 
 **P: ¿Cómo hago lazy-load de una librería grande?**  
 R: Vite ya lo hace por ruta. Si es dentro de una ruta, usar `React.lazy()` + `<Suspense>`.
@@ -399,7 +419,7 @@ R: Vite ya lo hace por ruta. Si es dentro de una ruta, usar `React.lazy()` + `<S
 R: Seguir checklist en TESTING_GUIA.md. Si pasa todos, está bien.
 
 **P: ¿Puedo usar `any` en TypeScript?**  
-R: No. Revisar lint con `npm run lint` — lo va a rechazar.
+R: No conviene. Tipar con `Row` de `src/lib/api.ts` o con un tipo propio.
 
 **P: ¿Dónde aprendo más de Tailwind?**  
 R: https://tailwindcss.com + revisar código existente.

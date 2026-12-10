@@ -9,6 +9,8 @@
 | Tiempo de build | 438ms | <300ms | 🟡 Aceptable |
 | Main thread (est.) | ~2500ms | <1500ms | 🔴 Crítico |
 
+> **A medir de nuevo (10/12/2026):** estas cifras y las de los apartados B y D son anteriores a la conexión con la API. Se quitó `mock.ts` y `store.ts`, y se agregaron el cliente `src/lib/api.ts` y el uso de React Query. El bundle cambió y estos números no se pueden sostener hasta volver a medirlos con `npm run build`.
+
 ### Desglose del bundle (top 5)
 
 ```
@@ -148,19 +150,22 @@ npm run build
 
 **Impacto:** Primera carga -106 KB gzip. Reportes descarga solo si se abre.
 
-### C. Optimize React Query
+### C. React Query (en uso)
 
-React Query es muy útil para datos remotos, pero ocupa espacio. Hoy se importa pero no se usa (datos vienen de mock).
+React Query ya está en uso desde el 10/12/2026: todos los datos vienen de la API, no de mock. Las llamadas salen por el proxy del mismo origen [`src/routes/api/ords/$.ts`](src/routes/api/ords/$.ts) (variable `ORDS_URL`), con el cliente [`src/lib/api.ts`](src/lib/api.ts). Los hooks están en [`src/lib/queries.ts`](src/lib/queries.ts): `useLista`, `useDetalle`, `useConsulta`, `useCrud`, `useOpciones`, `useLogin`, `useCambiarClave`, `useLogout` y `usePerfil`.
+
+Antes, `src/data/mock.ts` y `src/lib/store.ts` (`useCollection`, con localStorage) daban los datos, y React Query se importaba sin usarse. Ambos archivos se eliminaron.
 
 ```tsx
-// Futuro (backend):
-import { useQuery } from "@tanstack/react-query";
-
-// Hoy (localStorage mock):
-// No se necesita React Query todavía
+// Hoy: los hooks de src/lib/queries.ts
+const { data } = useLista("clientes");
 ```
 
-**Acción:** Cuando haya backend, revisar si React Query se puede reemplazar por SWR o algo más ligero.
+**Decisiones de cache y errores:**
+- `QueryClient` en [`src/router.tsx`](src/router.tsx): `retry: (n, error) => !(error instanceof ApiError) && n < 1`. Los errores de la API no se reintentan, para no repetir pedidos que el servidor ya rechazó. Un error de red sí se reintenta una vez.
+- `usePerfil` usa `staleTime: Infinity` y `retry: false`. Al crear hooks nuevos, fijar `staleTime` cuando los datos cambian poco.
+
+**Acción:** No se cambia a SWR ni a otra librería: los hooks de `queries.ts` ya dependen de React Query, y cambiarla sería reescribir ese archivo sin una medición que lo justifique. Medir el peso de React Query en el próximo build (a medir de nuevo).
 
 ### D. Optimize Tailwind CSS
 

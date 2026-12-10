@@ -1,0 +1,75 @@
+import { toast } from "sonner";
+import { clearSession, getSession, getToken, patchUsuario } from "./auth";
+
+/** Registro de la API: id numérico y claves en snake_case (ver docs/api.md). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Row = { id: number } & Record<string, any>;
+
+// El navegador nunca llama a ORDS directo: pasa por la ruta de servidor del mismo origen.
+const BASE = "/api/ords";
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+type Opts = { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; signal?: AbortSignal | undefined; sinSesion?: boolean };
+
+/** Nunca se manda empresa_id: la empresa sale de la sesión. */
+function limpiar(body: unknown) {
+  if (body && typeof body === "object" && !Array.isArray(body) && "empresa_id" in body) {
+    const { empresa_id: _omitido, ...resto } = body as Record<string, unknown>;
+    return resto;
+  }
+  return body;
+}
+
+function manejoGlobal(path: string, status: number, mensaje: string) {
+  // 401 fuera del login/registro: la sesión ya no sirve. El Gate redirige a /login al quedar sin sesión.
+  if (status === 401 && path !== "auth/login" && path !== "auth/registro" && path !== "auth/logout" && getSession()) {
+    clearSession();
+    toast.error(mensaje || "Tu sesión venció. Ingresá de nuevo.");
+  }
+  // 403 por contraseña provisoria: el Gate lleva a la pantalla de cambio obligatorio.
+  if (status === 403 && /definir tu contrase/i.test(mensaje)) patchUsuario({ cambiar_clave: true });
+}
+
+export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
+  const clean = path.replace(/^\/+/, "");
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const token = opts.sinSesion ? null : getToken();
+  if (token) headers["X-Gesnova-Token"] = token;
+  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/${clean}`, {
+      method: opts.method ?? "GET",
+      headers,
+      ...(opts.body !== undefined ? { body: JSON.stringify(limpiar(opts.body)) } : {}),
+      ...(opts.signal ? { signal: opts.signal } : {}),
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    throw new ApiError("No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo.", 0);
+  }
+
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  let data: unknown;
+  try { data = text ? JSON.parse(text) : undefined; } catch { data = undefined; }
+
+  if (!res.ok) {
+    const e = (data as { error?: unknown } | undefined)?.error;
+    const mensaje = typeof e === "string" && e ? e : `El servidor respondió con un error (${res.status}).`;
+    manejoGlobal(clean, res.status, typeof e === "string" ? e : "");
+    throw new ApiError(mensaje, res.status);
+  }
+  return data as T;
+}
+
+export const mensajeError = (e: unknown) => (e instanceof Error ? e.message : "Ocurrió un error inesperado.");

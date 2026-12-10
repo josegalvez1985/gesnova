@@ -182,6 +182,47 @@ Oportunidades típicas:
 
 ---
 
+### Login y sesión contra la API
+
+Pedido por Jose, 10/12/2026. Requiere la API publicada en ORDS y, la primera vez, `BEGIN PKG_AUTH.CLAVE_INICIAL('admin'); END;` ejecutado (ver [docs/api.md](docs/api.md), sección 7). **Estas pruebas no se corrieron todavía contra el servidor real:** son el plan para hacerlo.
+
+1. **Primer ingreso del admin y cambio obligatorio.** Ingresar con `admin` y la provisoria que imprime `PKG_AUTH.CLAVE_INICIAL` (por `DBMS_OUTPUT`). Esperado: se abre `/cambiar-clave` ("Definí tu contraseña") y no se cargan datos hasta definir una nueva (8 a 100 caracteres, con letras y números). Después, la provisoria vieja responde `401`.
+2. **Alta de usuario y provisoria mostrada una sola vez.** En Usuarios, crear un usuario. Esperado: aparece la clave provisoria con el botón Copiar. Al cerrar el diálogo no vuelve a mostrarse: para verla otra vez hay que restablecerla.
+3. **Restablecer contraseña.** En Usuarios, la acción "Restablecer contraseña" sobre otro usuario. Esperado: aparece una provisoria nueva; la contraseña anterior ya no sirve y las sesiones de ese usuario se cierran (su próximo pedido responde `401`).
+4. **Rol Solo lectura sin botones de escritura.** Ingresar con un usuario de rol "Solo lectura". Esperado: en las pantallas CRUD no aparecen Nuevo, Editar ni Eliminar. En Usuarios no aparecen Nuevo, Editar, Eliminar ni Restablecer contraseña para ningún rol que no sea Administrador. En Configuración, los campos quedan deshabilitados con el aviso "Solo el Administrador puede modificar los datos de la empresa.".
+5. **Sesión vencida lleva a /login.** Para probarlo sin esperar 8 horas, editar el token guardado (clave `gesnova:session`, en DevTools → Application) y recargar. Esperado: el siguiente pedido responde `401`, la sesión se cierra y se vuelve a `/login`.
+6. **Mantener la sesión iniciada.** Ingresar con la casilla marcada y revisar en DevTools que la sesión esté en `localStorage`; cerrar el navegador y volver: sigue dentro (30 días). Sin la casilla, la sesión está en `sessionStorage` y se pierde al cerrar la pestaña. En ningún caso se guarda la contraseña.
+7. **Borrado con 409.** Intentar borrar un cliente con órdenes o equipos asociados. Esperado: la API responde `409`, el front muestra su mensaje y el registro sigue en la lista.
+
+### Registro de empresa
+
+Pedido por Jose, 10/12/2026. Requiere la API con `auth/registro` reejecutada en APEX (ver [docs/api.md](docs/api.md), sección 7). **Estas pruebas no se corrieron todavía, ni en el navegador ni contra ORDS.**
+
+1. **Enlaces entre login y registro.** Sin sesión, en `/login` el enlace "Registrala" lleva a `/registro`, y el enlace de `/registro` lleva a `/login`. Esperado: ambos funcionan sin pedir ingreso.
+2. **Redirección si ya hay sesión.** Con sesión iniciada, abrir `/registro`. Esperado: vuelve a `/` y no se muestra el formulario.
+3. **Validaciones por campo.** Enviar vacío. Esperado: cada obligatorio muestra su mensaje junto al campo, el foco va al primero y no sale ningún pedido a `auth/registro` (DevTools → Network). Después probar: correo `ana@` (debe pedir un correo válido), usuario con espacios o con `@`, contraseña solo con letras, y "Repetir" distinto de la contraseña.
+4. **409 marcado en el campo.** Requiere aprobación de Jose antes de ejecutarla, porque escribe datos reales (la prueba 5 crea la empresa). Repetir con el RUC de la prueba 5. Esperado: `409` con el mensaje "Ya existe una empresa con ese RUC" debajo del campo RUC, con el foco en ese campo. Lo mismo con un usuario o un correo ya usados, en su campo. Un 409 genérico (por ejemplo, dos envíos a la vez) queda como mensaje general, no en un campo.
+5. **Registro válido → dashboard como Administrador.** Requiere aprobación de Jose (escribe datos reales). Completar los dos grupos con datos de prueba y tocar **Registrar empresa**. Esperado: aparece "Empresa registrada", se abre `/` y el menú muestra el rol Administrador. Después, en Usuarios, crear un usuario y ver la provisoria (prueba 2).
+6. **Mantener la sesión iniciada en el registro.** Marcada: la sesión queda en `localStorage` y sigue al cerrar el navegador (30 días). Sin marcar: queda en `sessionStorage` y se pierde al cerrar la pestaña. En ningún caso se guarda la contraseña.
+7. **Responsive y tema.** Revisar `/registro` a 360px, 768px y 1920px, en claro y oscuro. Esperado: los campos y el botón se ven sin scroll horizontal, los mensajes de error no quedan tapados y el botón "Registrar empresa" tiene área táctil suficiente (checklist de la sección 1).
+8. **Servidor caído.** En DevTools → Network, marcar Offline y tocar **Registrar empresa**. Esperado: aparece un mensaje general (no en un campo), los datos del formulario se conservan y el botón vuelve a estar habilitado.
+
+---
+
+### Manual de usuario (/manual)
+
+Pedido por Jose, 10/12/2026. La pantalla está en desarrollo: `src/routes/manual.tsx` existe, pero estas pruebas no se corrieron todavía. El texto de referencia es [MANUAL_USUARIO.md](MANUAL_USUARIO.md).
+
+1. **Acceso desde el menú.** Ingresar con cualquier rol y abrir Administración → Manual de usuario. Esperado: se abre `/manual` con el título "Manual de usuario".
+2. **Índice con anclas.** En "En esta página", tocar cada enlace. Esperado: la página baja a esa sección y el encabezado queda visible, sin que lo tape la barra superior.
+3. **Acordeones con teclado.** Con Tab, llegar a cada encabezado de "Guía por módulo" y de "Preguntas frecuentes". Enter o Espacio lo abre y lo cierra. Esperado: el foco se ve (anillo de 2 px) y `aria-expanded` cambia en DevTools.
+4. **360px sin scroll horizontal.** DevTools en 360px. Esperado: los pasos, las tarjetas y los acordeones se ajustan al ancho, sin scroll horizontal. Repetir en 768px y 1920px (checklist de la sección 1).
+5. **Roles en tabla y en tarjetas.** Por encima de 768px se ve la tabla de roles, con su caption; por debajo, las tarjetas. Esperado: en ambos casos se leen los permisos de cada rol, con Sí o No.
+6. **Claro y oscuro.** Cambiar el tema en ambos. Esperado: texto, enlaces y foco con contraste suficiente (ver [ACCESIBILIDAD.md](ACCESIBILIDAD.md)).
+7. **Contenido igual a la guía.** Comparar pasos, roles y preguntas con [MANUAL_USUARIO.md](MANUAL_USUARIO.md). Esperado: coinciden. Si cambia uno, cambiar el otro.
+
+---
+
 ## 2. Testing Automatizado (Vitest)
 
 Archivo de ejemplo: `src/test/app-routing.test.tsx`

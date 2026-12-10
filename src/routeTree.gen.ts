@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActividadesRouteImport } from './routes/actividades'
 import { Route as CalendarioRouteImport } from './routes/calendario'
+import { Route as CambiarClaveRouteImport } from './routes/cambiar-clave'
 import { Route as ClientesRouteImport } from './routes/clientes'
 import { Route as ConfiguracionRouteImport } from './routes/configuracion'
 import { Route as EmpresasRouteImport } from './routes/empresas'
@@ -19,14 +20,17 @@ import { Route as EquiposRouteImport } from './routes/equipos'
 import { Route as InventarioRouteImport } from './routes/inventario'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MantenimientoRouteImport } from './routes/mantenimiento'
+import { Route as ManualRouteImport } from './routes/manual'
 import { Route as ProductosRouteImport } from './routes/productos'
 import { Route as ProveedoresRouteImport } from './routes/proveedores'
+import { Route as RegistroRouteImport } from './routes/registro'
 import { Route as ReportesRouteImport } from './routes/reportes'
 import { Route as ServiciosRouteImport } from './routes/servicios'
 import { Route as TecnicosRouteImport } from './routes/tecnicos'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as OrdenesIndexRouteImport } from './routes/ordenes.index'
 import { Route as OrdenesIdRouteImport } from './routes/ordenes.$id'
+import { Route as ApiOrdsSplatRouteImport } from './routes/api/ords/$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,6 +45,11 @@ const ActividadesRoute = ActividadesRouteImport.update({
 const CalendarioRoute = CalendarioRouteImport.update({
   id: '/calendario',
   path: '/calendario',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CambiarClaveRoute = CambiarClaveRouteImport.update({
+  id: '/cambiar-clave',
+  path: '/cambiar-clave',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClientesRoute = ClientesRouteImport.update({
@@ -78,6 +87,11 @@ const MantenimientoRoute = MantenimientoRouteImport.update({
   path: '/mantenimiento',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManualRoute = ManualRouteImport.update({
+  id: '/manual',
+  path: '/manual',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductosRoute = ProductosRouteImport.update({
   id: '/productos',
   path: '/productos',
@@ -86,6 +100,11 @@ const ProductosRoute = ProductosRouteImport.update({
 const ProveedoresRoute = ProveedoresRouteImport.update({
   id: '/proveedores',
   path: '/proveedores',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegistroRoute = RegistroRouteImport.update({
+  id: '/registro',
+  path: '/registro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportesRoute = ReportesRouteImport.update({
@@ -118,11 +137,17 @@ const OrdenesIdRoute = OrdenesIdRouteImport.update({
   path: '/ordenes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOrdsSplatRoute = ApiOrdsSplatRouteImport.update({
+  id: '/api/ords/$',
+  path: '/api/ords/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/actividades': typeof ActividadesRoute
   '/calendario': typeof CalendarioRoute
+  '/cambiar-clave': typeof CambiarClaveRoute
   '/clientes': typeof ClientesRoute
   '/configuracion': typeof ConfiguracionRoute
   '/empresas': typeof EmpresasRoute
@@ -130,19 +155,23 @@ export interface FileRoutesByFullPath {
   '/inventario': typeof InventarioRoute
   '/login': typeof LoginRoute
   '/mantenimiento': typeof MantenimientoRoute
+  '/manual': typeof ManualRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
+  '/registro': typeof RegistroRoute
   '/reportes': typeof ReportesRoute
   '/servicios': typeof ServiciosRoute
   '/tecnicos': typeof TecnicosRoute
   '/usuarios': typeof UsuariosRoute
   '/ordenes/$id': typeof OrdenesIdRoute
   '/ordenes/': typeof OrdenesIndexRoute
+  '/api/ords/$': typeof ApiOrdsSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/actividades': typeof ActividadesRoute
   '/calendario': typeof CalendarioRoute
+  '/cambiar-clave': typeof CambiarClaveRoute
   '/clientes': typeof ClientesRoute
   '/configuracion': typeof ConfiguracionRoute
   '/empresas': typeof EmpresasRoute
@@ -150,20 +179,24 @@ export interface FileRoutesByTo {
   '/inventario': typeof InventarioRoute
   '/login': typeof LoginRoute
   '/mantenimiento': typeof MantenimientoRoute
+  '/manual': typeof ManualRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
+  '/registro': typeof RegistroRoute
   '/reportes': typeof ReportesRoute
   '/servicios': typeof ServiciosRoute
   '/tecnicos': typeof TecnicosRoute
   '/usuarios': typeof UsuariosRoute
   '/ordenes/$id': typeof OrdenesIdRoute
   '/ordenes': typeof OrdenesIndexRoute
+  '/api/ords/$': typeof ApiOrdsSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/actividades': typeof ActividadesRoute
   '/calendario': typeof CalendarioRoute
+  '/cambiar-clave': typeof CambiarClaveRoute
   '/clientes': typeof ClientesRoute
   '/configuracion': typeof ConfiguracionRoute
   '/empresas': typeof EmpresasRoute
@@ -171,14 +204,17 @@ export interface FileRoutesById {
   '/inventario': typeof InventarioRoute
   '/login': typeof LoginRoute
   '/mantenimiento': typeof MantenimientoRoute
+  '/manual': typeof ManualRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
+  '/registro': typeof RegistroRoute
   '/reportes': typeof ReportesRoute
   '/servicios': typeof ServiciosRoute
   '/tecnicos': typeof TecnicosRoute
   '/usuarios': typeof UsuariosRoute
   '/ordenes/$id': typeof OrdenesIdRoute
   '/ordenes/': typeof OrdenesIndexRoute
+  '/api/ords/$': typeof ApiOrdsSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -186,6 +222,7 @@ export interface FileRouteTypes {
     | '/'
     | '/actividades'
     | '/calendario'
+    | '/cambiar-clave'
     | '/clientes'
     | '/configuracion'
     | '/empresas'
@@ -193,19 +230,23 @@ export interface FileRouteTypes {
     | '/inventario'
     | '/login'
     | '/mantenimiento'
+    | '/manual'
     | '/productos'
     | '/proveedores'
+    | '/registro'
     | '/reportes'
     | '/servicios'
     | '/tecnicos'
     | '/usuarios'
     | '/ordenes/$id'
     | '/ordenes/'
+    | '/api/ords/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/actividades'
     | '/calendario'
+    | '/cambiar-clave'
     | '/clientes'
     | '/configuracion'
     | '/empresas'
@@ -213,19 +254,23 @@ export interface FileRouteTypes {
     | '/inventario'
     | '/login'
     | '/mantenimiento'
+    | '/manual'
     | '/productos'
     | '/proveedores'
+    | '/registro'
     | '/reportes'
     | '/servicios'
     | '/tecnicos'
     | '/usuarios'
     | '/ordenes/$id'
     | '/ordenes'
+    | '/api/ords/$'
   id:
     | '__root__'
     | '/'
     | '/actividades'
     | '/calendario'
+    | '/cambiar-clave'
     | '/clientes'
     | '/configuracion'
     | '/empresas'
@@ -233,20 +278,24 @@ export interface FileRouteTypes {
     | '/inventario'
     | '/login'
     | '/mantenimiento'
+    | '/manual'
     | '/productos'
     | '/proveedores'
+    | '/registro'
     | '/reportes'
     | '/servicios'
     | '/tecnicos'
     | '/usuarios'
     | '/ordenes/$id'
     | '/ordenes/'
+    | '/api/ords/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActividadesRoute: typeof ActividadesRoute
   CalendarioRoute: typeof CalendarioRoute
+  CambiarClaveRoute: typeof CambiarClaveRoute
   ClientesRoute: typeof ClientesRoute
   ConfiguracionRoute: typeof ConfiguracionRoute
   EmpresasRoute: typeof EmpresasRoute
@@ -254,14 +303,17 @@ export interface RootRouteChildren {
   InventarioRoute: typeof InventarioRoute
   LoginRoute: typeof LoginRoute
   MantenimientoRoute: typeof MantenimientoRoute
+  ManualRoute: typeof ManualRoute
   ProductosRoute: typeof ProductosRoute
   ProveedoresRoute: typeof ProveedoresRoute
+  RegistroRoute: typeof RegistroRoute
   ReportesRoute: typeof ReportesRoute
   ServiciosRoute: typeof ServiciosRoute
   TecnicosRoute: typeof TecnicosRoute
   UsuariosRoute: typeof UsuariosRoute
   OrdenesIdRoute: typeof OrdenesIdRoute
   OrdenesIndexRoute: typeof OrdenesIndexRoute
+  ApiOrdsSplatRoute: typeof ApiOrdsSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -285,6 +337,13 @@ declare module '@tanstack/react-router' {
       path: '/calendario'
       fullPath: '/calendario'
       preLoaderRoute: typeof CalendarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cambiar-clave': {
+      id: '/cambiar-clave'
+      path: '/cambiar-clave'
+      fullPath: '/cambiar-clave'
+      preLoaderRoute: typeof CambiarClaveRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clientes': {
@@ -336,6 +395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MantenimientoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manual': {
+      id: '/manual'
+      path: '/manual'
+      fullPath: '/manual'
+      preLoaderRoute: typeof ManualRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/productos': {
       id: '/productos'
       path: '/productos'
@@ -348,6 +414,13 @@ declare module '@tanstack/react-router' {
       path: '/proveedores'
       fullPath: '/proveedores'
       preLoaderRoute: typeof ProveedoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/registro': {
+      id: '/registro'
+      path: '/registro'
+      fullPath: '/registro'
+      preLoaderRoute: typeof RegistroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reportes': {
@@ -392,6 +465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrdenesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ords/$': {
+      id: '/api/ords/$'
+      path: '/api/ords/$'
+      fullPath: '/api/ords/$'
+      preLoaderRoute: typeof ApiOrdsSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -399,6 +479,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActividadesRoute: ActividadesRoute,
   CalendarioRoute: CalendarioRoute,
+  CambiarClaveRoute: CambiarClaveRoute,
   ClientesRoute: ClientesRoute,
   ConfiguracionRoute: ConfiguracionRoute,
   EmpresasRoute: EmpresasRoute,
@@ -406,14 +487,17 @@ const rootRouteChildren: RootRouteChildren = {
   InventarioRoute: InventarioRoute,
   LoginRoute: LoginRoute,
   MantenimientoRoute: MantenimientoRoute,
+  ManualRoute: ManualRoute,
   ProductosRoute: ProductosRoute,
   ProveedoresRoute: ProveedoresRoute,
+  RegistroRoute: RegistroRoute,
   ReportesRoute: ReportesRoute,
   ServiciosRoute: ServiciosRoute,
   TecnicosRoute: TecnicosRoute,
   UsuariosRoute: UsuariosRoute,
   OrdenesIdRoute: OrdenesIdRoute,
   OrdenesIndexRoute: OrdenesIndexRoute,
+  ApiOrdsSplatRoute: ApiOrdsSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

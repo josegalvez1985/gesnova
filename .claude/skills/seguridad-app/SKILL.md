@@ -1,62 +1,63 @@
 ---
 name: seguridad-app
-description: Checklist de seguridad defensiva específico de este sistema (token ORDS, permisos ROLES_PAGINAS, PL/SQL dinámico, CORS, asistente con IA que ejecuta SQL, firma de Cloudinary, XSS en el front, secretos y dependencias). Usar al revisar cambios sensibles o pedir una auditoría. Complementa a la skill integrada security-review; es la versión de este repo de application-security, authentication-authorization, database-security y dependency-audit.
+description: Checklist de seguridad defensiva específico de GESNOVA (aislamiento entre empresas, login y contraseñas en PKG_AUTH, token X-Gesnova-Token, roles en PKG_API.SESION, PL/SQL dinámico, mensajes de error, XSS en el front, secretos y dependencias). Usar al revisar cambios sensibles o pedir una auditoría. Complementa a la skill integrada security-review; es la versión de este repo de application-security, authentication-authorization, database-security y dependency-audit.
 ---
 
 # Seguridad de la aplicación
 
-Solo análisis defensivo sobre el repo. Nada de pruebas activas contra ORDS, oracleapex.com,
-Cloudinary ni la API de Claude. Nunca copiar un secreto a un informe.
+Solo análisis defensivo sobre el repo. Nada de pruebas activas contra ORDS ni oracleapex.com.
+Nunca copiar un secreto a un informe.
 
-## Autenticación (`backend/auth.sql`, `src/lib/api.ts`)
-- [ ] Todo handler protegido valida el token; `UPPER()` en usuario y token, consistente.
-- [ ] El token sigue en `sessionStorage`, nunca `localStorage` (decisión documentada).
-- [ ] La contraseña recordada: ver "Recordar usuario y contraseña" en `api.ts`; no ampliar.
-- [ ] Logout revoca (`ACTIVO='N'`). Expiración detectada por status **y** mensaje.
+## Aislamiento entre empresas (lo más importante)
+- [ ] Ningún endpoint acepta `empresa_id` del cliente; se usa `PKG_API.EMPRESA`.
+- [ ] Todo `SELECT`/`UPDATE`/`DELETE` y toda vista usada filtra por `EMPRESA_ID`.
+- [ ] Cada FK recibida pasa por `PKG_API.PROPIO` (¿un usuario puede asignar el cliente o el
+      técnico de otra empresa?).
+- [ ] `GET recurso/:id` de otra empresa responde 404, no el registro.
+- [ ] Únicos de negocio por empresa (`UNIQUE (EMPRESA_ID, …)`), no globales que filtren
+      existencia entre empresas.
+
+## Autenticación (`PKG_AUTH`)
+- [ ] Contraseñas solo con `PKG_AUTH.HASH_CLAVE` (sal + 5000 iteraciones); el token se guarda
+      como SHA-256, nunca en claro.
+- [ ] Bloqueo tras 5 fallos (incluye `auth/clave`); mismo mensaje para usuario inexistente y
+      contraseña incorrecta.
+- [ ] Contraseña provisoria: 24 h y sesión limitada a nivel `clave`.
+- [ ] Cambio de contraseña, suspensión y restablecimiento cierran sesiones.
 
 ## Autorización
-- [ ] Escritura con `PKG_ROLES_PAGINAS_ETHOS.puede(..., pagina_de_ruta('/ruta'), ...)`.
-- [ ] Un módulo nuevo o tocado: ¿controla permisos en el backend o solo pide sesión? (ver
-      `backend/README.md` → *El menú no es la seguridad*). Un botón oculto no es control.
-- [ ] Datos de un registro: ¿un usuario puede pedir el `:id` de otro que no debería ver?
+- [ ] Cada procedimiento llama a `PKG_API.SESION` con el nivel correcto antes de tocar datos.
+- [ ] Lista blanca de roles que escriben; usuarios y empresa solo `admin`; un administrador
+      no puede suspenderse ni quitarse el rol.
+- [ ] Un botón oculto en el front no es control.
 
 ## PL/SQL
 - [ ] `EXECUTE IMMEDIATE` / `DBMS_SQL` / `OPEN ... FOR` con texto: solo binds; nombres de
-      objeto validados contra el diccionario (`DBMS_ASSERT` o lista blanca).
-- [ ] Mensajes de error que no filtran SQL ni estructura interna.
+      objeto validados (`DBMS_ASSERT` o lista blanca).
+- [ ] `ERROR_HTTP` no filtra SQL ni estructura interna (más allá del nombre de la restricción).
 - [ ] Sin `GRANT`s amplios ni objetos públicos nuevos.
-
-## Asistente con IA (`ia_asistente.sql`)
-- [ ] Sigue siendo solo lectura: `validar` + `consultar` + `SET TRANSACTION READ ONLY`.
-- [ ] El filtro de identificadores no se puede saltar (comentarios, `q'...'`, dblinks,
-      `WITH FUNCTION`, funciones del sistema, tablas `IA_*`/`ETHOS_TOKENS`).
-- [ ] Prompt injection desde datos de la base: el resultado de una consulta no puede darle
-      herramientas que escriban. No agregar herramientas de escritura.
-- [ ] Límite diario por usuario vigente.
-
-## Archivos (`cloudinary.sql`, facturas, postulantes)
-- [ ] Firma generada en Oracle; el secreto nunca viaja al navegador.
-- [ ] Se valida que un enlace guardado sea del cloud propio.
-- [ ] Tipos y tamaños acotados.
+- [ ] `database/gesnova_oracle.sql` borra todo al reejecutarse: que ningún cambio lo vuelva
+      parte de un flujo rutinario.
 
 ## Front
-- [ ] Sin `dangerouslySetInnerHTML` con datos; `components/markdown.tsx` no renderiza HTML
-      crudo ni `javascript:` en links.
-- [ ] Sin datos sensibles en logs, URLs ni en la caché persistida (`query-persist.ts`).
+- [ ] Sin `dangerouslySetInnerHTML` con datos.
+- [ ] Sin datos sensibles en logs, URLs ni en el storage del navegador más allá del token de
+      sesión (`src/lib/auth.ts`: `sessionStorage`, o `localStorage` con "Mantener la sesión").
+- [ ] Proxy `src/routes/api/ords/$.ts`: sigue rechazando rutas que salgan de `ORDS_URL`
+      (`.`, `..`, `\`, `?`, `#`), no sigue redirecciones y solo reenvía `X-Gesnova-Token` y
+      `Content-Type`.
 - [ ] Links externos con `rel="noopener noreferrer"`.
 
-## Infraestructura y secretos
-- [ ] `.env`, `*.jks`, `android/keystore.properties` siguen en `.gitignore` y no trackeados
-      (`git ls-files`).
-- [ ] `VITE_API_URL` es pública a propósito; no meter nada secreto en variables `VITE_*`.
-- [ ] Workflow: sin `${{ }}` interpolado dentro de `run` con datos controlables.
+## Secretos y dependencias
+- [ ] `.env`, `.dev.vars` y `.wrangler/` fuera de git (`git ls-files`).
+- [ ] Nada secreto en variables `VITE_*` (llegan al navegador).
 - [ ] `.claude/settings*.json`: reglas `allow` que permitan comandos destructivos.
-- [ ] Dependencias: `npm audit --omit=dev` (solo lectura); reportar, no actualizar sin
-      aprobación.
+- [ ] `npm audit --omit=dev` (solo lectura); reportar, no actualizar sin aprobación.
 
-## Pendientes conocidos (no reportarlos como nuevos)
-Sin rate limiting; token de 6 h sin renovación; varios módulos sin control de permisos en el
-backend; CORS `*` obligatorio. Sí señalar si un cambio los **empeora**.
+## Decisiones conocidas (no reportarlas como nuevas)
+Hash SHA-256 iterado en lugar de bcrypt/Argon2 (Oracle no los trae); token en header y no en
+cookie HttpOnly (dominios distintos); sin envío de correos ("olvidé mi contraseña"
+pendiente). Ver encabezado de `gesnova_api.sql`. Sí señalar si un cambio las **empeora**.
 
 ## Formato del hallazgo
 Severidad · archivo:línea · entrada que controla el atacante · qué obtiene · mitigación ·

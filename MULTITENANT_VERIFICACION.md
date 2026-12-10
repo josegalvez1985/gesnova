@@ -98,15 +98,15 @@ GARANTÍA: Cliente de Empresa A NUNCA verá datos de Empresa B
 ```sql
 -- Código de equipo único POR EMPRESA
 CONSTRAINT uq_equipos_codigo UNIQUE (empresa_id, codigo)
--- Línea 185
+-- Línea 195 de gesnova_oracle.sql (UQ_EQUIPOS_CODIGO)
 
 -- Código de producto único POR EMPRESA
 CONSTRAINT uq_productos_codigo UNIQUE (empresa_id, codigo)
--- Línea 245
+-- Línea 255 de gesnova_oracle.sql (UQ_PRODUCTOS_CODIGO)
 
 -- Número de orden único POR EMPRESA
 CONSTRAINT uq_ordenes_numero UNIQUE (empresa_id, numero)
--- Línea 207
+-- Línea 217 de gesnova_oracle.sql (UQ_ORDENES_NUMERO)
 ```
 
 **Resultado:** Dos empresas pueden tener:
@@ -115,6 +115,12 @@ CONSTRAINT uq_ordenes_numero UNIQUE (empresa_id, numero)
 - Orden "OT-2450" cada una ✅
 
 **Isolación garantizada a nivel de BD.**
+
+### Excepción: correo, usuario y RUC son únicos en todo el sistema
+
+Estos tres datos no se controlan dentro de cada empresa, sino en todo GESNOVA: `UQ_USUARIOS_EMAIL` y `UQ_USUARIOS_USERNAME` (sobre `LOWER()`, sin distinguir mayúsculas) y `UQ_EMPRESAS_RUC`. Así el ingreso con usuario o correo no necesita indicar empresa.
+
+La consecuencia es que una empresa puede saber que un usuario, un correo o un RUC ya existe en otra: `POST auth/registro` responde `409` con el mensaje del campo. El riesgo está registrado en [docs/api.md](docs/api.md), sección 9 (sin límite por IP ni verificación de correo).
 
 ---
 
@@ -218,7 +224,7 @@ app.get('/api/:recurso', async (req, res) => {
 
 - [ ] Setup Oracle APEX: ejecutar `gesnova_oracle.sql` y `gesnova_api.sql`
 - [ ] Cargar schema SQL (gesnova_oracle.sql)
-- [ ] Alta de empresa nueva: no está en la API; hoy se carga en la base (ver docs/api.md)
+- [x] Alta de empresa nueva por `auth/registro` (sin sesión; el primer Administrador queda con la empresa): escrito el 10/12/2026 (Jose), pendiente de probar. Sin verificación de correo ni límite por IP (ver docs/api.md, sección 9)
 - [x] Login en la API (`auth/login`, token en `X-Gesnova-Token`): escrito, pendiente de probar
 - [x] Empresa desde la sesión (`PKG_API.SESION`): escrito, pendiente de probar
 - [x] Filtro por `EMPRESA_ID` en cada consulta de los paquetes: escrito, pendiente de probar

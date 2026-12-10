@@ -1,17 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CrudPage } from "@/components/app/CrudPage";
-import { actividades } from "@/data/mock";
-import { fdate } from "@/lib/store";
+import { fdate } from "@/lib/format";
+import { useOpciones } from "@/lib/queries";
 import { seo } from "@/lib/seo";
+
+const TIPOS = ["Visita", "Llamada", "Administrativo", "Reunión"];
 
 export const Route = createFileRoute("/actividades")({
   head: () => seo("Actividades", "Actividades y seguimiento en GESNOVA."),
-  component: () => (
+  component: Actividades,
+});
+
+function Actividades() {
+  const tecnicos = useOpciones("tecnicos");
+  return (
     <CrudPage
-      storeKey="actividades" seed={actividades} title="Actividades" entity="actividad"
+      resource="actividades" title="Actividades" entity="actividad" femenino
       description="Visitas, llamadas y tareas de seguimiento del equipo."
       searchKeys={["titulo", "responsable"]}
-      filterKey="tipo" filterOptions={["Visita", "Llamada", "Administrativo", "Reunión"]}
+      filterKey="tipo" filterOptions={TIPOS}
       columns={[
         { key: "titulo", label: "Actividad", className: "font-medium" },
         { key: "tipo", label: "Tipo", badge: true },
@@ -21,11 +28,11 @@ export const Route = createFileRoute("/actividades")({
       ]}
       fields={[
         { key: "titulo", label: "Título", required: true, full: true },
-        { key: "tipo", label: "Tipo", type: "select", options: ["Visita", "Llamada", "Administrativo", "Reunión"] },
-        { key: "responsable", label: "Responsable", required: true },
+        { key: "tipo", label: "Tipo", type: "select", options: TIPOS },
+        { key: "tecnico_id", label: "Responsable", type: "select", options: tecnicos, required: true },
         { key: "fecha", label: "Fecha", type: "date", required: true },
         { key: "estado", label: "Estado", type: "select", options: ["Pendiente", "En curso", "Completada"] },
       ]}
     />
-  ),
-});
+  );
+}
