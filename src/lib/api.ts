@@ -5,8 +5,9 @@ import { clearSession, getSession, getToken, patchUsuario } from "./auth";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Row = { id: number } & Record<string, any>;
 
-// El navegador nunca llama a ORDS directo: pasa por la ruta de servidor del mismo origen.
-const BASE = "/api/ords";
+// Por defecto el navegador pasa por el proxy del mismo origen; el build de GitHub Pages
+// define VITE_API_BASE con la URL de ORDS (sin barra final) para llamarlo directo.
+const BASE = (import.meta.env.VITE_API_BASE || "/api/ords").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   status: number;
@@ -48,15 +49,19 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
   if (token) headers["X-Gesnova-Token"] = token;
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
 
+  // Sin proxy: el token no debe seguir un redirect a otro origen, y no se espera más de 30 s.
+  const timeout = AbortSignal.timeout(30_000);
   let res: Response;
   try {
     res = await fetch(`${BASE}/${clean}`, {
       method: opts.method ?? "GET",
       headers,
+      redirect: "error",
+      signal: opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout,
       ...(opts.body !== undefined ? { body: JSON.stringify(limpiar(opts.body)) } : {}),
-      ...(opts.signal ? { signal: opts.signal } : {}),
     });
   } catch (e) {
+    if (timeout.aborted && !opts.signal?.aborted) throw new ApiError("El servidor tardó demasiado en responder. Intentá de nuevo.", 0);
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new ApiError("No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo.", 0);
   }

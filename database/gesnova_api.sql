@@ -2533,6 +2533,7 @@ BEGIN
     p_base_path      => '/api/',
     p_items_per_page => 0,
     p_status         => 'PUBLISHED',
+    p_origins_allowed => 'https://josegalvez1985.github.io,http://localhost:8080,http://localhost:4173',
     p_comments       => 'API de GESNOVA. Ver database/gesnova_api.sql');
 
   plantilla('auth/login');
@@ -2585,6 +2586,15 @@ BEGIN
   COMMIT;
 END;
 /
+
+-- Opcional (CORS sin redefinir el modulo): correr solo este bloque.
+-- BEGIN
+--   ORDS.SET_MODULE_ORIGINS_ALLOWED(
+--     p_module_name     => 'gesnova.api',
+--     p_origins_allowed => 'https://josegalvez1985.github.io,http://localhost:8080,http://localhost:4173');
+--   COMMIT;
+-- END;
+-- /
 
 -- ===== Comprobacion =====
 
