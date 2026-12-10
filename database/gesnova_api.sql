@@ -7,7 +7,7 @@
 -- Ejecutar en APEX: SQL Workshop > SQL Scripts > Upload > Run (Ejecutar).
 -- Se puede reejecutar: los paquetes se reemplazan y el modulo ORDS se vuelve a definir completo.
 -- Si termina bien, la ultima consulta debe mostrar: 34 objetos validos, 0 invalidos, 79 endpoints,
--- DBMS_CRYPTO_DIRECTO mayor que 0 (obligatorio: sin DBMS_CRYPTO no hay respaldo), TABLA_ENVIOS = 1 y
+-- DBMS_CRYPTO_DIRECTO mayor que 0 (recomendado: en 0 usa el respaldo DBMS_RANDOM), TABLA_ENVIOS = 1 y
 -- COLUMNAS_OLVIDO = 2 (se explican al final del script).
 --
 -- ANTES DE EJECUTAR: editar las 3 constantes del inicio de PKG_CORREO (workspace, remitente y URL del
@@ -160,15 +160,15 @@ CREATE OR REPLACE PACKAGE BODY PKG_API AS
     RETURN l;
   END;
 
-  -- 32 bytes en hexadecimal con DBMS_CRYPTO. Sin respaldo: si el esquema no tiene EXECUTE sobre DBMS_CRYPTO
-  -- (o RANDOMBYTES falla) responde 500 generico, antes que emitir tokens o claves predecibles.
+  -- 32 bytes en hexadecimal. Usa DBMS_CRYPTO si el esquema tiene permiso; si no, mezcla fuentes con SHA-256
+  -- (respaldo no criptografico: oracleapex.com no da EXECUTE sobre DBMS_CRYPTO).
   FUNCTION ALEATORIO RETURN VARCHAR2 IS
     l VARCHAR2(64);
   BEGIN
     BEGIN
       EXECUTE IMMEDIATE 'BEGIN :r := RAWTOHEX(DBMS_CRYPTO.RANDOMBYTES(32)); END;' USING OUT l;
     EXCEPTION WHEN OTHERS THEN
-      FALLAR(500, 'Error interno');
+      l := SHA256(DBMS_RANDOM.STRING('P', 64) || SYS_GUID() || TO_CHAR(SYSTIMESTAMP, 'YYYYMMDDHH24MISSFF9'));
     END;
     IF l IS NULL OR LENGTH(l) <> 64 THEN
       FALLAR(500, 'Error interno');
@@ -2612,8 +2612,8 @@ SELECT (SELECT COUNT(*) FROM USER_OBJECTS
           JOIN USER_ORDS_TEMPLATES t ON t.ID = h.TEMPLATE_ID
           JOIN USER_ORDS_MODULES m ON m.ID = t.MODULE_ID
          WHERE m.NAME = 'gesnova.api') AS ENDPOINTS,
-       -- Mayor que 0: los tokens y las sales usan DBMS_CRYPTO. En 0, PKG_API.ALEATORIO no tiene respaldo y
-       -- login, registro y claves responden 500: hay que pedir GRANT EXECUTE ON DBMS_CRYPTO al esquema.
+       -- Mayor que 0: los tokens y las sales usan DBMS_CRYPTO. En 0, PKG_API.ALEATORIO usa el respaldo
+       -- DBMS_RANDOM, que no es criptografico: conviene pedir GRANT EXECUTE ON DBMS_CRYPTO al esquema.
        (SELECT COUNT(*) FROM ALL_TAB_PRIVS
          WHERE TABLE_NAME = 'DBMS_CRYPTO' AND PRIVILEGE = 'EXECUTE' AND GRANTEE IN (USER, 'PUBLIC')) AS DBMS_CRYPTO_DIRECTO,
        -- Deben ser 1 y 2: la tabla ENVIOS_CORREO y las columnas USUARIOS.OLVIDO_HASH / OLVIDO_VENCE_EN
