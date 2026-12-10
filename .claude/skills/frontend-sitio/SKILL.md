@@ -17,7 +17,7 @@ Esta skill es el resumen operativo.
 | Listado + alta/edición genérico | `components/app/CrudPage.tsx` (`CrudPage`, `EntityForm`, tipos `Field`, `Column`) |
 | Encabezado de página, estados | `components/app/PageHeader.tsx`, `StatusBadge.tsx` |
 | Componentes base | `components/ui/*` (shadcn sobre Radix) |
-| Proxy a ORDS (sin CORS) | `routes/api/ords/$.ts` → `ORDS_URL` (por defecto `https://oracleapex.com/ords/gesnova/api`) |
+| Proxy a ORDS (build normal) | `routes/api/ords/$.ts` → `ORDS_URL` (por defecto `https://oracleapex.com/ords/gesnova/api`). En GitHub Pages (`build:pages`) no hay proxy: `VITE_API_BASE` apunta a ORDS directo, con CORS en el módulo |
 | Cliente HTTP | `lib/api.ts` (`api()`, `ApiError`, `mensajeError`; 401 → `/login`, 403 provisoria → `/cambiar-clave`) |
 | Hooks de datos (React Query) | `lib/queries.ts` (`useLista`, `useDetalle`, `useConsulta`, `useCrud`, `useOpciones`, `useLogin`…) |
 | Sesión y roles | `lib/auth.ts` (`useSession`: `undefined` mientras hidrata; `usePermisos`: `canWrite`, `isAdmin`) |

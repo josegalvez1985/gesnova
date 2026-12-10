@@ -11,11 +11,11 @@ PostgreSQL, Supabase y Firebase Data Connect quedaron descartados. [database/ges
 
 ## 1. Cómo ejecutar en el servidor
 
-Ejecutar `gesnova_oracle.sql` en APEX. Se detiene ante el primer error y termina mostrando una comprobación que, en un esquema vacío, debe dar 19 tablas, 6 vistas, 19 PK, 30 FK y 31 índices. Reejecutarlo borra todos los datos: con datos cargados se usa `database/migracion_2026-12-10_correo.sql` (agrega la tabla, los índices y las columnas nuevas sin borrar nada). Después se ejecuta `gesnova_api.sql`, con los pasos de [api.md](api.md).
+Ejecutar `gesnova_oracle.sql` en APEX. Se detiene ante el primer error y termina mostrando una comprobación que, en un esquema vacío, debe dar 19 tablas, 6 vistas, 19 PK, 30 FK y 31 índices. Reejecutarlo no borra datos; con datos cargados se usa `database/migracion_2026-12-10_correo.sql` (agrega la tabla, los índices y las columnas nuevas sin borrar nada). Después se ejecuta `gesnova_api.sql`, con los pasos de [api.md](api.md).
 
 El script de Oracle crea la estructura y carga datos semilla: los 5 roles, 8 categorías, una empresa `GESNOVA Demo` y el usuario `admin`, que no tiene contraseña definitiva. `USUARIOS`, `TECNICOS`, `SERVICIOS`, `EQUIPOS` y `PROVEEDORES` dependen de `EMPRESAS`, `ROLES` y `CATEGORIAS`. El mismo script crea los índices únicos `UQ_USUARIOS_EMAIL` y `UQ_USUARIOS_USERNAME`, sobre `LOWER(EMAIL)` y `LOWER(USERNAME)`.
 
-**Oracle (APEX).** En SQL Workshop > SQL Scripts > Upload, subir el archivo y ejecutarlo con **Run**. El script se puede reejecutar: borra sus tablas y vistas antes de crearlas, así que también borra los datos cargados.
+**Oracle (APEX).** En SQL Workshop > SQL Scripts > Upload, subir el archivo y ejecutarlo con **Run**. El script no borra nada: sobre objetos que ya existen, sus `CREATE TABLE` fallan con ORA-00955 (esperado) y las semillas solo se insertan si no hay datos. Se quitó el bloque que borraba las tablas (`DROP TABLE ... PURGE`) porque la base de producción tiene datos reales; los cambios de estructura van en `database/migracion_*.sql`.
 
 **PostgreSQL (no es el camino elegido).** Corre en una transacción: si algo falla, no queda nada creado.
 

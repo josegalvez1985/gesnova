@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Proxy del mismo origen hacia ORDS: el navegador no llama a ORDS directo (sin CORS).
+// Proxy del mismo origen hacia ORDS (build normal). En GitHub Pages el front llama a ORDS directo vía VITE_API_BASE.
 // Reenvía método, cuerpo, Content-Type y X-Gesnova-Token, y devuelve status y cuerpo tal cual.
 const ORDS_POR_DEFECTO = "https://oracleapex.com/ords/gesnova/api";
 const TIMEOUT_MS = 30_000;

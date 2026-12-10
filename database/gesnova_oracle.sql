@@ -1,26 +1,12 @@
 -- GESNOVA - Creacion de la base de datos en Oracle APEX (Autonomous Database)
 --
 -- Ejecutar en APEX: SQL Workshop > SQL Scripts > Upload > Run (Ejecutar).
--- Se puede reejecutar: primero borra las 19 tablas y 6 vistas de GESNOVA y las vuelve a crear.
--- Ojo: eso borra tambien los datos cargados. Los datos semilla se cargan al final.
--- Con datos reales NO reejecutar: usar los scripts migracion_*.sql (hoy migracion_2026-12-10_correo.sql).
--- Si termina bien, en un esquema vacio la ultima consulta debe mostrar: 19 tablas, 6 vistas, 19 PK, 30 FK y 31 indices.
-
--- ===== Limpieza (permite reejecutar) =====
-
-BEGIN
-  FOR v IN (SELECT VIEW_NAME FROM USER_VIEWS
-            WHERE VIEW_NAME IN ('V_ORDENES', 'V_TECNICOS', 'V_MANTENIMIENTOS', 'V_INVENTARIO', 'V_CALENDARIO', 'V_RESUMEN_MENSUAL')) LOOP
-    EXECUTE IMMEDIATE 'DROP VIEW ' || v.VIEW_NAME;
-  END LOOP;
-  FOR t IN (SELECT TABLE_NAME FROM USER_TABLES
-            WHERE TABLE_NAME IN ('EMPRESAS', 'ROLES', 'CATEGORIAS', 'USUARIOS', 'SESIONES', 'SUCURSALES', 'TECNICOS', 'CLIENTES', 'PROVEEDORES',
-                                 'SERVICIOS', 'EQUIPOS', 'ORDENES_TRABAJO', 'MANTENIMIENTOS', 'PRODUCTOS', 'ACTIVIDADES', 'NOTIFICACIONES',
-                                 'BITACORA', 'GASTOS', 'ENVIOS_CORREO')) LOOP
-    EXECUTE IMMEDIATE 'DROP TABLE ' || t.TABLE_NAME || ' CASCADE CONSTRAINTS PURGE';
-  END LOOP;
-END;
-/
+-- Crea el esquema en una base vacia. NO borra nada: no hay DROP, TRUNCATE ni DELETE.
+-- Se puede reejecutar sin perdida de datos: sobre objetos que ya existen, los CREATE TABLE / CREATE INDEX
+-- fallan con ORA-00955 (APEX sigue con el resto) y no tocan nada; las vistas y el trigger son CREATE OR REPLACE;
+-- los datos semilla solo se insertan si no hay datos (WHERE NOT EXISTS). Esos errores ORA-00955 son esperados.
+-- Los cambios de estructura sobre una base con datos van en scripts migracion_*.sql (hoy migracion_2026-12-10_correo.sql).
+-- Si termina bien, en una base nueva la ultima consulta debe mostrar: 19 tablas, 6 vistas, 19 PK, 30 FK y 31 indices.
 
 -- ===== Tablas =====
 
@@ -444,28 +430,29 @@ FULL OUTER JOIN (
 
 -- ===== Datos semilla =====
 
-INSERT INTO ROLES (NOMBRE) VALUES ('Administrador');
-INSERT INTO ROLES (NOMBRE) VALUES ('Supervisor');
-INSERT INTO ROLES (NOMBRE) VALUES ('Técnico');
-INSERT INTO ROLES (NOMBRE) VALUES ('Administrativo');
-INSERT INTO ROLES (NOMBRE) VALUES ('Solo lectura');
+-- Cada semilla se inserta solo si no existe: reejecutar el script no duplica ni cambia datos.
 
-INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Climatización');
-INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Electricidad');
-INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Refrigeración');
-INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Redes');
-INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Plomería');
-INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Ascensores');
-INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Ferretería');
-INSERT INTO CATEGORIAS (NOMBRE) VALUES ('Consultoría');
+INSERT INTO ROLES (NOMBRE)
+SELECT n FROM (SELECT 'Administrador' AS n FROM DUAL UNION ALL SELECT 'Supervisor' FROM DUAL UNION ALL SELECT 'Técnico' FROM DUAL
+               UNION ALL SELECT 'Administrativo' FROM DUAL UNION ALL SELECT 'Solo lectura' FROM DUAL) x
+WHERE NOT EXISTS (SELECT 1 FROM ROLES r WHERE r.NOMBRE = x.n);
 
-INSERT INTO EMPRESAS (NOMBRE_COMERCIAL) VALUES ('GESNOVA Demo');
+INSERT INTO CATEGORIAS (NOMBRE)
+SELECT n FROM (SELECT 'Climatización' AS n FROM DUAL UNION ALL SELECT 'Electricidad' FROM DUAL UNION ALL SELECT 'Refrigeración' FROM DUAL
+               UNION ALL SELECT 'Redes' FROM DUAL UNION ALL SELECT 'Plomería' FROM DUAL UNION ALL SELECT 'Ascensores' FROM DUAL
+               UNION ALL SELECT 'Ferretería' FROM DUAL UNION ALL SELECT 'Consultoría' FROM DUAL) x
+WHERE NOT EXISTS (SELECT 1 FROM CATEGORIAS c WHERE c.NOMBRE = x.n);
+
+-- Empresa y admin demo: solo en una base sin empresas / sin usuarios.
+INSERT INTO EMPRESAS (NOMBRE_COMERCIAL)
+SELECT 'GESNOVA Demo' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM EMPRESAS);
 
 -- PASSWORD_HASH queda NULL a proposito: este archivo esta en git, la clave se asigna fuera del repo.
 INSERT INTO USUARIOS (EMPRESA_ID, ROL_ID, NOMBRE, USERNAME, EMAIL)
 SELECT e.EMPRESA_ID, r.ROL_ID, 'Administrador', 'admin', 'admin@gesnova.demo'
 FROM EMPRESAS e, ROLES r
-WHERE e.NOMBRE_COMERCIAL = 'GESNOVA Demo' AND r.NOMBRE = 'Administrador';
+WHERE e.NOMBRE_COMERCIAL = 'GESNOVA Demo' AND r.NOMBRE = 'Administrador'
+  AND NOT EXISTS (SELECT 1 FROM USUARIOS);
 
 COMMIT;
 

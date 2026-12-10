@@ -12,7 +12,7 @@ Fuentes de verdad: `docs/api.md`, `docs/base-de-datos.md` y el encabezado de
 
 | Script | Qué hace | ¿Reejecutable? |
 | --- | --- | --- |
-| `database/gesnova_oracle.sql` | 18 tablas, 6 vistas `V_*`, índices, trigger y datos semilla | **Borra todas las tablas y datos** y las recrea |
+| `database/gesnova_oracle.sql` | 19 tablas, 6 vistas `V_*`, índices, trigger y datos semilla | Crea el esquema en una base vacía; **no borra nada** (reejecutarlo da ORA-00955 y no inserta semillas repetidas). Cambios de estructura: `migracion_*.sql` |
 | `database/gesnova_api.sql` | 17 paquetes (incluido `PKG_CORREO`, envío con `APEX_MAIL`) + módulo ORDS `gesnova.api` (79 endpoints) | Sí: `CREATE OR REPLACE` + `DEFINE_MODULE` reemplaza el módulo |
 | `database/gesnova_postgres.sql` | Historia (Postgres descartado) | No se mantiene |
 

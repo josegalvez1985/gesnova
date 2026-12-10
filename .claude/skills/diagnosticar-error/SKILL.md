@@ -40,7 +40,7 @@ exacto, el status HTTP y, si hay red, la pestaña Red de DevTools.
 | 429 | Concurrencia | `ORA-00054`: otro pedido bloquea la fila |
 | 500 "Error interno (ORA-…)" | PL/SQL | Error no traducido por `ERROR_HTTP`: buscar el código |
 | Verificación final con objetos inválidos | PL/SQL | `USER_ERRORS` del paquete |
-| Tablas vacías después de correr un script | Script | Se reejecutó `gesnova_oracle.sql`, que borra y recrea todo |
+| Tablas vacías después de correr un script | Script | Una versión vieja de `gesnova_oracle.sql` (con `DROP TABLE ... PURGE`) se reejecutó; la actual ya no borra |
 
 ## 3. Hipótesis y evidencia
 

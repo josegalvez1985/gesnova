@@ -160,6 +160,8 @@ function Gate() {
   // Revalida la sesión al cargar (auth/yo) y sincroniza los datos del usuario.
   useEffect(() => { if (perfil.data) patchUsuario(perfil.data); }, [perfil.data]);
 
+  // Hidratando: igual al shell prerenderizado (que es el de "/") para evitar el error de hidratación #418.
+  if (session === undefined) return <div className="min-h-screen bg-background" />;
   if (isLogin) return <Outlet />;
   if (!session) return <div className="min-h-screen bg-background" />;
   if (isClave) return <Outlet />;

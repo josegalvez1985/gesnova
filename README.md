@@ -6,7 +6,7 @@ Panel de gestión de operaciones para empresas de servicios técnicos: clientes,
 
 Jose, 04/12/2026. Actualizado por Jose, 10/12/2026.
 
-- **Frontend:** consume la API de ORDS a través de un proxy del mismo origen (`src/routes/api/ords/$.ts`, ruta `/api/ords/*`). El cliente está en `src/lib/api.ts` y las consultas en `src/lib/queries.ts`. Se eliminaron `src/data/mock.ts` y `src/lib/store.ts`: ya no hay datos de demostración. La sesión la da el servidor y se guarda en `sessionStorage`, o en `localStorage` con "Mantener la sesión iniciada". Por ahora no se usa CORS, porque el front llama siempre por el proxy.
+- **Frontend:** consume la API de ORDS a través de un proxy del mismo origen (`src/routes/api/ords/$.ts`, ruta `/api/ords/*`). El cliente está en `src/lib/api.ts` y las consultas en `src/lib/queries.ts`. Se eliminaron `src/data/mock.ts` y `src/lib/store.ts`: ya no hay datos de demostración. La sesión la da el servidor y se guarda en `sessionStorage`, o en `localStorage` con "Mantener la sesión iniciada". Las pestañas la comparten por `BroadcastChannel`. En Pages el front llama a ORDS directo, así que ORDS tiene CORS para ese origen y localhost ([docs/api.md](docs/api.md), sección 9).
 - **Base de datos:** Oracle en Autonomous Database de [oracleapex.com](https://oracleapex.com), con APEX. Es el motor elegido. PostgreSQL, Supabase y Firebase Data Connect quedan descartados. Ver [docs/base-de-datos.md](docs/base-de-datos.md).
 - **Backend (API REST en ORDS):** publicada en ORDS, con el alias `gesnova` y el módulo `gesnova.api` (base `/api/`). Catálogos: OpenAPI en `https://oracleapex.com/ords/gesnova/open-api-catalog/api/` (79 endpoints al reejecutar `gesnova_api.sql`; 77 publicados hasta ahora) y metadatos en `https://oracleapex.com/ords/gesnova/metadata-catalog/` (20 recursos con GET). Ver [docs/api.md](docs/api.md).
 - **Contraseñas por correo (10/12/2026):** ninguna contraseña se muestra en pantalla ni viaja en una respuesta HTTP. Las provisorias llegan por correo con `APEX_MAIL` (paquete `PKG_CORREO`) al crear un usuario, al restablecerlo, al registrar una empresa y en "Olvidé mi contraseña". En el primer ingreso con provisoria, la persona define su contraseña.
@@ -15,6 +15,7 @@ Jose, 04/12/2026. Actualizado por Jose, 10/12/2026.
 - **Ayuda y sugerencias (10/12/2026):** el enlace "Escribinos" de `/login` y el panel de `/perfil` abren el correo con `mailto:` hacia `CORREO_SOPORTE` (`src/lib/constantes.ts`), con asunto `[GESNOVA] <motivo>` y una plantilla por motivo. Sin backend: no usa `APEX_MAIL`, así que no suma envíos al cupo compartido. Escrito y verificado con `tsc` y `npm test`; sin probar en el navegador.
 - **Estado de la entrega:** escrito y verificado con `tsc` y `npm test` 14/14. No se ejecutó en APEX y no se probó contra ORDS ni en el navegador. Para tenerlo en la base, editar las 3 constantes de `PKG_CORREO` y reejecutar [database/gesnova_api.sql](database/gesnova_api.sql) en APEX: no borra datos, y `gesnova_oracle.sql` no cambia. Riesgos abiertos (correo, sin confirmación de correo en el alta, sin límite por IP): ver [docs/api.md](docs/api.md), sección 9.
 - **Sin probar en vivo:** desde el entorno de desarrollo no se llamó al servidor real. Falta confirmar que los errores lleguen con su status (401, 403…) y no como 200; que funcionen el login y el CRUD de punta a punta; si ya se corrió `PKG_AUTH.CLAVE_INICIAL('admin')`; si el correo llega desde ORDS (`APEX_UTIL.SET_WORKSPACE`); y si ORDS acepta los parámetros de `reportes/calendario` y `reportes/resumen` como query string.
+- **Publicación en GitHub Pages (10/12/2026):** `npm run build:pages` genera un sitio estático en `dist-pages/`, publicado en https://josegalvez1985.github.io/gesnova/ por [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) en cada push a `main`. El build normal no cambió. Requisito en GitHub: Settings → Pages → Source: GitHub Actions. Detalles en [ONBOARDING.md](ONBOARDING.md#publicación-en-github-pages). Pendiente de confirmar: el primer despliegue del workflow y el ingreso desde la URL pública contra ORDS.
 - **Validación del front (10/12/2026):** `npx tsc --noEmit` sin errores, `npm test` 14/14 y `npm run build` OK. ESLint marca cerca de 1.700 errores `prettier/prettier`, en su mayoría previos al cambio.
 
 ### Pasos pendientes
@@ -42,6 +43,8 @@ La aplicación queda disponible en `http://localhost:8080`.
 
 Variable de servidor opcional: `ORDS_URL`, la base de la API que usa el proxy `/api/ords/*`. Si no se define, vale `https://oracleapex.com/ords/gesnova/api`. Se lee solo en el servidor (`src/routes/api/ords/$.ts`) y no llega al navegador. No hay ambiente de prueba: `npm run dev` escribe en la API real, así que probá con datos que puedas borrar.
 
+Variable de build opcional: `VITE_API_BASE`, la base de ORDS que usa el navegador cuando no hay proxy. Sin definir, vale `/api/ords`. La define el workflow de Pages.
+
 ## 🧭 Primeros pasos
 
 Quien administra la empresa se registra en `/registro`, completa **Configuración**, carga sucursales y usuarios, y después técnicos, clientes, equipos y órdenes. Los pasos, con los campos obligatorios de cada pantalla, están en [MANUAL_USUARIO.md](MANUAL_USUARIO.md). La misma guía está en la app: pantalla **Manual de usuario** (`/manual`), en Administración.
@@ -53,6 +56,7 @@ Quien administra la empresa se registra en `/registro`, completa **Configuració
 | `npm run dev`     | Servidor de desarrollo          |
 | `npm run build`   | Compilación de producción       |
 | `npm run preview` | Vista previa de la compilación  |
+| `npm run build:pages` | Sitio estático para GitHub Pages (`dist-pages/`) |
 | `npm run lint`    | Análisis estático con ESLint    |
 | `npm test`        | Tests con Vitest                |
 
@@ -100,7 +104,7 @@ Seguridad: Garantizada a nivel de BD + API
 
 ### Guías de desarrollo
 
-- **[ONBOARDING.md](ONBOARDING.md)** — Arquitectura, cómo levantar el proyecto contra ORDS y cómo agregar una pantalla o un módulo
+- **[ONBOARDING.md](ONBOARDING.md)** — Arquitectura, cómo levantar el proyecto contra ORDS, publicación en GitHub Pages y cómo agregar una pantalla o un módulo
 - **[RESPONSIVE.md](RESPONSIVE.md)** — Mobile-first, breakpoints, touch targets 44px, tarjetas en móvil, diálogos, testing
 - **[ACCESIBILIDAD.md](ACCESIBILIDAD.md)** — WCAG 2.1 AA, foco visible, aria-labels, aria-invalid, contraste, herramientas
 - **[PERFORMANCE.md](PERFORMANCE.md)** — Bundle size, lazy-loading, code-split, checklist, monitoreo
@@ -265,7 +269,7 @@ Más: [PERFORMANCE.md](PERFORMANCE.md)
 
 ## 🚀 Deploy
 
-No hay una guía de deploy en el repo. La arquitectura está en [ONBOARDING.md](ONBOARDING.md), y el acceso y las notas de implementación, en [MANUAL_USUARIO.md](MANUAL_USUARIO.md).
+Dos salidas de build. `npm run build` genera el worker de Cloudflare en `.output` (nitro, preset `cloudflare-module`); el repo no tiene workflow para ese despliegue. `npm run build:pages` genera el sitio de GitHub Pages, que publica [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml). Detalles en [ONBOARDING.md](ONBOARDING.md#publicación-en-github-pages). La arquitectura está en [ONBOARDING.md](ONBOARDING.md), y el acceso y las notas de implementación, en [MANUAL_USUARIO.md](MANUAL_USUARIO.md).
 
 ---
 

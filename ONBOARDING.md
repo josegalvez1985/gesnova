@@ -32,6 +32,16 @@ npm run lint   # Tiene errores previos de prettier: ver README, sección Estado 
 
 Si `database/gesnova_api.sql` todavía no se reejecutó en APEX, editar antes las 3 constantes de `PKG_CORREO` y reejecutarlo para probar (no borra datos). Con los datos iniciales, la provisoria de `admin` se genera con `BEGIN PKG_AUTH.CLAVE_INICIAL('admin'); END;`. Detalles en [docs/api.md](docs/api.md), sección 7, y en [TESTING_GUIA.md](TESTING_GUIA.md), sección "Login y sesión contra la API".
 
+### Publicación en GitHub Pages
+
+`npm run build:pages` ejecuta `vite build --mode pages` y después [scripts/finish-pages.mjs](scripts/finish-pages.mjs). En modo `pages` ([vite.config.ts](vite.config.ts)) la base es `/gesnova/`, TanStack Start corre como SPA con el shell prerenderizado y sin nitro. La salida queda en `dist-pages/`: `index.html`, `404.html` (copia de `index.html`: GitHub Pages responde 404 para las rutas internas, y la app carga igual) y `.nojekyll`.
+
+- **URL:** https://josegalvez1985.github.io/gesnova/
+- **Workflow:** [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) corre en cada push a `main` y a mano (`workflow_dispatch`). Usa Node 22, `npm ci`, `npm run build:pages` con `VITE_API_BASE=https://oracleapex.com/ords/gesnova/api` y las acciones oficiales de Pages. Requisito único en GitHub: **Settings → Pages → Source: GitHub Actions**.
+- **Build normal:** `npm run build` y `npm run dev` no cambiaron. `npm run build` sigue generando el worker de Cloudflare (nitro, preset `cloudflare-module`) en `.output`.
+- **Sin proxy:** en Pages el navegador llama a ORDS directo, por eso ORDS tiene CORS ([docs/api.md](docs/api.md), sección 9).
+- **Pantalla vacía al cargar:** el Gate de [src/routes/__root.tsx](src/routes/__root.tsx) no muestra nada mientras la sesión es `undefined`. Así el primer render coincide con el shell prerenderizado (el de `/`) y se evita el error de hidratación React #418.
+
 ---
 
 ## 2️⃣ Primeros 30 minutos: Arquitectura
@@ -62,9 +72,9 @@ gesnova/
 │   │       ├── CambiarClaveForm.tsx → Formulario de contraseña, usado por cambiar-clave y perfil
 │   │       └── ...
 │   ├── lib/
-│   │   ├── api.ts        → Cliente HTTP hacia la API (vía proxy /api/ords/*)
+│   │   ├── api.ts        → Cliente HTTP hacia la API (vía proxy /api/ords/*, o directo a ORDS con VITE_API_BASE en Pages)
 │   │   ├── queries.ts    → Hooks de React Query (listas, detalle, consultas)
-│   │   ├── auth.ts       → Sesión del servidor y permisos por rol
+│   │   ├── auth.ts       → Sesión del servidor, sesión compartida entre pestañas y permisos por rol
 │   │   ├── format.ts     → Formatos de fechas, montos y estados
 │   │   ├── constantes.ts → Opciones y constantes compartidas, y el correo de soporte (`CORREO_SOPORTE`, `mailtoSoporte`)
 │   │   └── utils.ts
@@ -93,7 +103,7 @@ gesnova/
 ### Qué es cada cosa
 
 - **`CrudPage`** — Tabla o tarjetas, con formulario y acciones, para un recurso de la API. Recibe `resource` (por ejemplo `clientes`), `columns`, `fields`, `searchKeys` y `filterKey`. Con la prop `admin` solo escribe el Administrador. Los datos salen de `useCrud` en `src/lib/queries.ts`.
-- **`api.ts`, `queries.ts`, `auth.ts`** — El navegador llama solo a `/api/ords/*`, que reenvía a ORDS por `src/routes/api/ords/$.ts`. `api.ts` agrega el token de sesión, `queries.ts` tiene los hooks de React Query, y `auth.ts` guarda la sesión: `usePermisos()` dice qué puede hacer el rol.
+- **`api.ts`, `queries.ts`, `auth.ts`** — El navegador llama solo a `/api/ords/*`, que reenvía a ORDS por `src/routes/api/ords/$.ts`. `api.ts` agrega el token de sesión, `queries.ts` tiene los hooks de React Query, y `auth.ts` guarda la sesión: `usePermisos()` dice qué puede hacer el rol. Entre pestañas, `auth.ts` usa un `BroadcastChannel` (`gesnova:session`): una pestaña nueva pide la sesión a las abiertas y espera hasta ~300 ms; login, logout y cambios de usuario se propagan, y lo recibido se valida (forma y vencimiento). Sin "Mantener la sesión iniciada" la sesión sigue en `sessionStorage`, como antes.
 - **`AppShell`** — Header + Sidebar. Maneja tema, notificaciones, usuario.
 - **Rutas (routes/)** — Cada archivo = una página. Importa CrudPage, pasa config.
 - **UI Components** — Botones, inputs, diálogos. Todos heredan foco visible + touch targets.
@@ -359,6 +369,19 @@ npm run build
 # Verificar: ¿Qué está en ese chunk?
 # Revisar: PERFORMANCE.md sección "Desglose del bundle"
 ```
+
+### "El ingreso responde 401"
+
+```
+1. "Usuario o contraseña incorrectos": revisar usuario y clave. Una clave de más de 100 caracteres también responde 401.
+2. "Ingreso bloqueado...": 5 intentos fallidos bloquean 15 minutos. Para desbloquear, en SQL Commands de APEX:
+   UPDATE USUARIOS SET INTENTOS_FALLIDOS = 0, BLOQUEADO_HASTA = NULL WHERE LOWER(USERNAME) = '<usuario>';
+   COMMIT;
+3. Sin contraseña para entrar: BEGIN PKG_AUTH.CLAVE_INICIAL('<usuario>'); END;
+   Imprime la provisoria (24 horas) con DBMS_OUTPUT. Es una herramienta manual de la base, no pasa por la API ni por el correo.
+```
+
+Detalles del bloqueo y de la provisoria en [docs/api.md](docs/api.md), sección 2.
 
 ---
 

@@ -2533,8 +2533,12 @@ BEGIN
     p_base_path      => '/api/',
     p_items_per_page => 0,
     p_status         => 'PUBLISHED',
-    p_origins_allowed => 'https://josegalvez1985.github.io,http://localhost:8080,http://localhost:4173',
     p_comments       => 'API de GESNOVA. Ver database/gesnova_api.sql');
+
+  -- CORS: el front publicado en GitHub Pages llama directo a ORDS.
+  ORDS.SET_MODULE_ORIGINS_ALLOWED(
+    p_module_name     => c_modulo,
+    p_origins_allowed => 'https://josegalvez1985.github.io,http://localhost:8080,http://localhost:4173');
 
   plantilla('auth/login');
   handler('auth/login', 'POST', 'PKG_AUTH.LOGIN(:body)');

@@ -36,7 +36,7 @@ Nunca copiar un secreto a un informe.
       objeto validados (`DBMS_ASSERT` o lista blanca).
 - [ ] `ERROR_HTTP` no filtra SQL ni estructura interna (más allá del nombre de la restricción).
 - [ ] Sin `GRANT`s amplios ni objetos públicos nuevos.
-- [ ] `database/gesnova_oracle.sql` borra todo al reejecutarse: que ningún cambio lo vuelva
+- [ ] `database/gesnova_oracle.sql` no borra nada (sin DROP/TRUNCATE/DELETE): que ningún cambio lo vuelva
       parte de un flujo rutinario.
 
 ## Front

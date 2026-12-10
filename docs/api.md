@@ -6,9 +6,9 @@ API de GESNOVA sobre la base Oracle, expuesta con ORDS en Oracle APEX (oracleape
 >
 > Lo publicado en ORDS tiene 77 endpoints (catálogo OpenAPI de antes de `auth/registro`). Al reejecutar `database/gesnova_api.sql` en APEX pasan a ser **79 endpoints**, con `auth/registro` y `auth/olvide` nuevos. Catálogos: OpenAPI en `https://oracleapex.com/ords/gesnova/open-api-catalog/api/` (todos con el header `X-Gesnova-Token` salvo `auth/login`, `auth/registro` y `auth/olvide`) y metadatos en `https://oracleapex.com/ords/gesnova/metadata-catalog/` (20 recursos con GET). Lo que falta confirmar está en la sección [9](#9-pendientes-y-limitaciones).
 
-El modelo de datos está en [base-de-datos.md](base-de-datos.md). El frontend consume esta API desde el 10/12/2026 (Jose) a través de un proxy del mismo origen: el navegador pide a `/api/ords/<ruta>` y la ruta [src/routes/api/ords/$.ts](../src/routes/api/ords/$.ts) lo reenvía a ORDS, con método, cuerpo, `Content-Type`, `X-Gesnova-Token` y query string. La base sale de la variable de servidor `ORDS_URL` (por defecto `https://oracleapex.com/ords/gesnova/api`). El cliente está en [src/lib/api.ts](../src/lib/api.ts). Antes, el front usaba datos de demostración en `localStorage`.
+El modelo de datos está en [base-de-datos.md](base-de-datos.md). El frontend consume esta API desde el 10/12/2026 (Jose) a través de un proxy del mismo origen (en GitHub Pages, directo a ORDS con `VITE_API_BASE`): el navegador pide a `/api/ords/<ruta>` y la ruta [src/routes/api/ords/$.ts](../src/routes/api/ords/$.ts) lo reenvía a ORDS, con método, cuerpo, `Content-Type`, `X-Gesnova-Token` y query string. La base sale de la variable de servidor `ORDS_URL` (por defecto `https://oracleapex.com/ords/gesnova/api`). El cliente está en [src/lib/api.ts](../src/lib/api.ts). Antes, el front usaba datos de demostración en `localStorage`.
 
-Por qué el proxy: el navegador no llama a ORDS directamente, así que no hace falta CORS. Decisión de Jose, 10/12/2026: por ahora no se usa CORS.
+Por qué el proxy: en desarrollo y en el build de Cloudflare, el navegador llama al proxy del mismo origen y no hace falta CORS. Decisión de Jose, 10/12/2026: en un principio no se usó CORS. Al publicar en GitHub Pages no hay proxy, así que el navegador llama a ORDS directo y ORDS tiene CORS configurado (sección 9).
 
 ## 1. Datos generales
 
@@ -46,7 +46,7 @@ El ingreso es `POST auth/login` con `usuario` (nombre de usuario o correo; si co
 
 - **Token:** viaja en el header `X-Gesnova-Token` en todos los pedidos que requieren sesión. No hay cookies.
 - **Duración:** 8 horas. Con `recordar: true`, 30 días.
-- **Bloqueo:** 5 intentos fallidos bloquean el ingreso 15 minutos. Un ingreso correcto reinicia el contador. Los errores de `auth/clave` cuentan para el mismo bloqueo.
+- **Bloqueo:** 5 intentos fallidos bloquean el ingreso 15 minutos. Un ingreso correcto reinicia el contador. Los errores de `auth/clave` cuentan para el mismo bloqueo. Una clave de más de 100 caracteres también responde `401`, con el mismo mensaje de credenciales. Desbloqueo manual y clave provisoria: ver [ONBOARDING.md](../ONBOARDING.md), sección 6.
 - **Contraseña provisoria:** vence a las 24 horas. Ingresar con ella **anula la contraseña definitiva anterior**. La sesión queda limitada a `auth/yo` y `auth/clave` (el resto de los endpoints que piden sesión responde `403`) hasta definir una nueva con `POST auth/clave`.
 - **Ingreso con la definitiva:** anula la provisoria pendiente, si la hay.
 - **Restablecimiento por el administrador:** `POST usuarios/:id/provisoria` anula la contraseña definitiva del usuario, cierra todas sus sesiones y envía una provisoria nueva por correo (no la devuelve). Hasta que el usuario la use y defina otra, no puede ingresar con la anterior.
@@ -261,9 +261,9 @@ Los campos `bloqueado` y `cambiar_clave` son booleanos en JSON (`true` o `false`
 
 ## 7. Instalación en APEX
 
-Orden de ejecución. `gesnova_api.sql` es reejecutable: los paquetes se reemplazan y el módulo ORDS se vuelve a definir completo. `gesnova_oracle.sql` también, pero **borra todos los datos**: con datos cargados no se reejecuta.
+Orden de ejecución. `gesnova_api.sql` es reejecutable: los paquetes se reemplazan y el módulo ORDS se vuelve a definir completo. `gesnova_oracle.sql` no borra datos: crea el esquema en una base vacía, y reejecutarlo sobre una base cargada da `ORA-00955` y no cambia nada.
 
-**Base con datos (migración 2026-12-10):** correr una vez [migracion_2026-12-10_correo.sql](../database/migracion_2026-12-10_correo.sql) (crea `ENVIOS_CORREO` y `USUARIOS.OLVIDO_HASH` / `OLVIDO_VENCE_EN`, sin borrar nada; idempotente) y después `gesnova_api.sql`. No ejecutar `gesnova_oracle.sql`. Además, `DBMS_CRYPTO_DIRECTO` de la comprobación final debe ser mayor que 0: sin respaldo, sin `DBMS_CRYPTO` el ingreso, el registro y las claves responden `500`.
+**Base con datos (migración 2026-12-10):** correr una vez [migracion_2026-12-10_correo.sql](../database/migracion_2026-12-10_correo.sql) (crea `ENVIOS_CORREO` y `USUARIOS.OLVIDO_HASH` / `OLVIDO_VENCE_EN`, sin borrar nada; idempotente) y después `gesnova_api.sql`. No hace falta ejecutar `gesnova_oracle.sql`. Además, `DBMS_CRYPTO_DIRECTO` de la comprobación final debe ser mayor que 0: sin respaldo, sin `DBMS_CRYPTO` el ingreso, el registro y las claves responden `500`.
 
 1. En APEX, **SQL Workshop > SQL Scripts > Upload**, subir [gesnova_oracle.sql](../database/gesnova_oracle.sql) y ejecutarlo (**Run**). Crea las tablas, vistas y datos semilla. Si termina bien, en un esquema vacío la última consulta muestra 19 tablas, 6 vistas, 19 PK, 30 FK y 31 índices.
 2. Subir y ejecutar [gesnova_api.sql](../database/gesnova_api.sql) de la misma manera. Si termina bien, la última consulta muestra **34 objetos válidos, 0 inválidos y 79 endpoints**. Si hay inválidos, la consulta sobre `USER_ERRORS` que trae el script muestra la línea y el error.
@@ -272,7 +272,7 @@ Orden de ejecución. `gesnova_api.sql` es reejecutable: los paquetes se reemplaz
 
 **Prueba de correo:** al final del script hay un bloque comentado que envía un correo de prueba con `APEX_MAIL` y muestra `APEX_MAIL_QUEUE` y `APEX_MAIL_LOG`. Corre en una sesión de APEX, así que no demuestra que `APEX_UTIL.SET_WORKSPACE` funcione desde ORDS: eso se confirma con un pedido a `auth/olvide` o `auth/registro`.
 
-Para aplicar el registro y "Olvidé mi contraseña" en una base ya cargada, basta reejecutar `gesnova_api.sql`. No hace falta volver a correr `gesnova_oracle.sql`, que borra sus tablas y sus datos. Al reejecutarlo, los paquetes se reemplazan y el módulo ORDS se vuelve a definir: no borra datos.
+Para aplicar el registro y "Olvidé mi contraseña" en una base ya cargada, basta reejecutar `gesnova_api.sql`. No hace falta volver a correr `gesnova_oracle.sql`. Al reejecutarlo, los paquetes se reemplazan y el módulo ORDS se vuelve a definir: no borra datos.
 
 La misma consulta trae una cuarta columna, `DBMS_CRYPTO_DIRECTO`, que debe ser mayor que 0. Si da 0, los tokens y las sales usan un respaldo no criptográfico (`DBMS_RANDOM`). Conviene pedir `GRANT EXECUTE ON DBMS_CRYPTO` al esquema y volver a ejecutar `gesnova_api.sql`.
 3. En **SQL Commands**, ejecutar:
@@ -339,7 +339,8 @@ El [MANUAL_USUARIO.md](../MANUAL_USUARIO.md) describe el comportamiento pensado 
   - **Baja. Sin aviso de cambio.** Ingresar con la provisoria no la invalida, y no se avisa por correo que la contraseña cambió.
   - Excepción ya documentada: `PKG_AUTH.CLAVE_INICIAL` imprime la provisoria por `DBMS_OUTPUT`. Es el único caso y es manual, para el admin semilla (sección 7).
 - **Notificaciones:** `PUT notificaciones/:id` está abierto a "Solo lectura": es la única excepción a la regla de la sección 4. Si se quiere restringir, hay que cambiar `PKG_NOTIFICACIONES.ACTUALIZAR`, que hoy solo exige sesión.
-- **CORS:** no se usa por ahora: el front llama por el proxy del mismo origen (decisión de Jose, 10/12/2026). `DEFINE_MODULE` no fija orígenes permitidos (`p_origins_allowed`). Si algún día se llama a ORDS directo desde otro dominio, hay que confirmar el preflight.
+- **CORS:** `ORDS.SET_MODULE_ORIGINS_ALLOWED` en `gesnova_api.sql` (después de `DEFINE_MODULE`) permite `https://josegalvez1985.github.io`, `http://localhost:8080` y `http://localhost:4173`. `DEFINE_MODULE` no acepta `p_origins_allowed` en esta versión (`PLS-00306`). Comando para verificar el preflight: `curl -i -X OPTIONS "https://oracleapex.com/ords/gesnova/api/auth/yo" -H "Origin: https://josegalvez1985.github.io" -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: x-gesnova-token,content-type"`. Quitar `localhost` de la lista cuando no se use.
+  - **Origen compartido (seguridad):** `josegalvez1985.github.io` es el origen de todos los repos Pages del usuario. Un script comprometido en otro de esos sitios podría leer la sesión guardada en el navegador. Mitigación recomendada: dominio propio.
 - **Notificaciones generales:** las que no tienen usuario (generales) comparten una sola marca de "leída" para todos.
 - **Fechas por defecto:** se toman del servidor, en UTC.
 - **Hash de contraseñas:** SHA-256 con sal y 5000 iteraciones es más débil que Argon2id o bcrypt. Si el esquema tiene `DBMS_CRYPTO`, se puede pasar a PBKDF2.
