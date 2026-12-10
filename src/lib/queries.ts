@@ -85,18 +85,25 @@ export function useLogin() {
 
 export type RegistroBody = {
   empresa: string; ruc?: string; moneda: string; zona_horaria: string;
-  nombre: string; username: string; email: string; clave: string; recordar: boolean;
+  nombre: string; username: string; email: string;
 };
 
+/** El registro NO inicia sesión: la contraseña provisoria llega por correo. */
 export function useRegistro() {
   return useMutation({
-    mutationFn: async (v: RegistroBody) => {
-      const r = await api<LoginResp>("auth/registro", { method: "POST", sinSesion: true, body: v });
-      saveSession(r, v.recordar);
-      return r;
-    },
+    mutationFn: (v: RegistroBody) => api<{ email: string }>("auth/registro", { method: "POST", sinSesion: true, body: v }),
   });
 }
+
+/** Siempre responde 200 con un mensaje genérico (no revela si la cuenta existe). */
+export function useOlvide() {
+  return useMutation({
+    mutationFn: (v: { usuario: string }) => api<{ mensaje: string }>("auth/olvide", { method: "POST", sinSesion: true, body: v }),
+  });
+}
+
+/** Respuesta de crear usuario y de restablecer: el usuario + confirmación de envío (nunca la clave). */
+export type UsuarioCorreoResp = Row & { correo_enviado: boolean };
 
 export function useCambiarClave() {
   return useMutation({

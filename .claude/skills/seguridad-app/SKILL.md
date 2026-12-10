@@ -56,8 +56,8 @@ Nunca copiar un secreto a un informe.
 
 ## Decisiones conocidas (no reportarlas como nuevas)
 Hash SHA-256 iterado en lugar de bcrypt/Argon2 (Oracle no los trae); token en header y no en
-cookie HttpOnly (dominios distintos); sin envío de correos ("olvidé mi contraseña"
-pendiente). Ver encabezado de `gesnova_api.sql`. Sí señalar si un cambio las **empeora**.
+cookie HttpOnly (dominios distintos); contraseñas provisorias y temporales solo por correo
+(`PKG_CORREO` con `APEX_MAIL`), nunca en una respuesta HTTP. Ver encabezado de `gesnova_api.sql`. Sí señalar si un cambio las **empeora**.
 
 ## Formato del hallazgo
 Severidad · archivo:línea · entrada que controla el atacante · qué obtiene · mitigación ·

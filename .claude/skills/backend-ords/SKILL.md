@@ -13,7 +13,7 @@ Fuentes de verdad: `docs/api.md`, `docs/base-de-datos.md` y el encabezado de
 | Script | Qué hace | ¿Reejecutable? |
 | --- | --- | --- |
 | `database/gesnova_oracle.sql` | 18 tablas, 6 vistas `V_*`, índices, trigger y datos semilla | **Borra todas las tablas y datos** y las recrea |
-| `database/gesnova_api.sql` | 16 paquetes + módulo ORDS `gesnova.api` (77 endpoints) | Sí: `CREATE OR REPLACE` + `DEFINE_MODULE` reemplaza el módulo |
+| `database/gesnova_api.sql` | 17 paquetes (incluido `PKG_CORREO`, envío con `APEX_MAIL`) + módulo ORDS `gesnova.api` (79 endpoints) | Sí: `CREATE OR REPLACE` + `DEFINE_MODULE` reemplaza el módulo |
 | `database/gesnova_postgres.sql` | Historia (Postgres descartado) | No se mantiene |
 
 Orden: primero `gesnova_oracle.sql`, después `gesnova_api.sql`. Los corre Jose en APEX
@@ -60,7 +60,7 @@ antes de crear).
 ## Al terminar
 
 - [ ] Línea del endpoint en el encabezado de `gesnova_api.sql`.
-- [ ] Verificación final del script al día (hoy: 32 objetos válidos, 0 inválidos, 77
+- [ ] Verificación final del script al día (hoy: 34 objetos válidos, 0 inválidos, 79
       endpoints).
 - [ ] `docs/api.md` (y `docs/base-de-datos.md` si cambió el modelo) actualizados.
 - [ ] Avisar en qué orden correr los scripts y si alguno borra datos.

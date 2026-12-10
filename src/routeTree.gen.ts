@@ -21,6 +21,8 @@ import { Route as InventarioRouteImport } from './routes/inventario'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MantenimientoRouteImport } from './routes/mantenimiento'
 import { Route as ManualRouteImport } from './routes/manual'
+import { Route as OlvideClaveRouteImport } from './routes/olvide-clave'
+import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as ProductosRouteImport } from './routes/productos'
 import { Route as ProveedoresRouteImport } from './routes/proveedores'
 import { Route as RegistroRouteImport } from './routes/registro'
@@ -92,6 +94,16 @@ const ManualRoute = ManualRouteImport.update({
   path: '/manual',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OlvideClaveRoute = OlvideClaveRouteImport.update({
+  id: '/olvide-clave',
+  path: '/olvide-clave',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PerfilRoute = PerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProductosRoute = ProductosRouteImport.update({
   id: '/productos',
   path: '/productos',
@@ -156,6 +168,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/mantenimiento': typeof MantenimientoRoute
   '/manual': typeof ManualRoute
+  '/olvide-clave': typeof OlvideClaveRoute
+  '/perfil': typeof PerfilRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
   '/registro': typeof RegistroRoute
@@ -180,6 +194,8 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/mantenimiento': typeof MantenimientoRoute
   '/manual': typeof ManualRoute
+  '/olvide-clave': typeof OlvideClaveRoute
+  '/perfil': typeof PerfilRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
   '/registro': typeof RegistroRoute
@@ -205,6 +221,8 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/mantenimiento': typeof MantenimientoRoute
   '/manual': typeof ManualRoute
+  '/olvide-clave': typeof OlvideClaveRoute
+  '/perfil': typeof PerfilRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
   '/registro': typeof RegistroRoute
@@ -231,6 +249,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/mantenimiento'
     | '/manual'
+    | '/olvide-clave'
+    | '/perfil'
     | '/productos'
     | '/proveedores'
     | '/registro'
@@ -255,6 +275,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/mantenimiento'
     | '/manual'
+    | '/olvide-clave'
+    | '/perfil'
     | '/productos'
     | '/proveedores'
     | '/registro'
@@ -279,6 +301,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/mantenimiento'
     | '/manual'
+    | '/olvide-clave'
+    | '/perfil'
     | '/productos'
     | '/proveedores'
     | '/registro'
@@ -304,6 +328,8 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MantenimientoRoute: typeof MantenimientoRoute
   ManualRoute: typeof ManualRoute
+  OlvideClaveRoute: typeof OlvideClaveRoute
+  PerfilRoute: typeof PerfilRoute
   ProductosRoute: typeof ProductosRoute
   ProveedoresRoute: typeof ProveedoresRoute
   RegistroRoute: typeof RegistroRoute
@@ -402,6 +428,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManualRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/olvide-clave': {
+      id: '/olvide-clave'
+      path: '/olvide-clave'
+      fullPath: '/olvide-clave'
+      preLoaderRoute: typeof OlvideClaveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/perfil': {
+      id: '/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof PerfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/productos': {
       id: '/productos'
       path: '/productos'
@@ -488,6 +528,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MantenimientoRoute: MantenimientoRoute,
   ManualRoute: ManualRoute,
+  OlvideClaveRoute: OlvideClaveRoute,
+  PerfilRoute: PerfilRoute,
   ProductosRoute: ProductosRoute,
   ProveedoresRoute: ProveedoresRoute,
   RegistroRoute: RegistroRoute,

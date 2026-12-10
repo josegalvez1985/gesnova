@@ -4,13 +4,12 @@ import { KeyRound, Loader2 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CrudPage } from "@/components/app/CrudPage";
-import { ClaveProvisoriaDialog } from "@/components/app/ClaveProvisoriaDialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { api, mensajeError, type Row } from "@/lib/api";
 import { usePermisos } from "@/lib/auth";
 import { fdate } from "@/lib/format";
-import { useOpciones, useRefrescar } from "@/lib/queries";
+import { useOpciones, useRefrescar, type UsuarioCorreoResp } from "@/lib/queries";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/usuarios")({
@@ -18,28 +17,26 @@ export const Route = createFileRoute("/usuarios")({
   component: Usuarios,
 });
 
-type Provisoria = { nombre: string; username: string; clave: string };
-
 function Usuarios() {
   const { usuario } = usePermisos();
   const roles = useOpciones("roles");
   const refrescar = useRefrescar();
-  const [clave, setClave] = useState<Provisoria | null>(null);
   const [reset, setReset] = useState<Row | null>(null);
   const yo = usuario?.id;
 
   const restablecer = useMutation({
-    mutationFn: (id: number) => api<Row>(`usuarios/${id}/provisoria`, { method: "POST" }),
+    mutationFn: (id: number) => api<UsuarioCorreoResp>(`usuarios/${id}/provisoria`, { method: "POST" }),
   });
 
   const confirmarReset = async () => {
     if (!reset) return;
     try {
       const r = await restablecer.mutateAsync(reset.id);
-      setClave({ nombre: r["nombre"] ?? reset["nombre"], username: r["username"] ?? reset["username"], clave: r["clave_provisoria"] });
+      toast.success(`Le enviamos una contraseña provisoria a ${r["email"] ?? reset["email"]}.`);
       setReset(null);
       await refrescar();
     } catch (e) {
+      // 503 (no se pudo enviar el correo) y 409 (el propio usuario) llegan con el mensaje de la API.
       toast.error(mensajeError(e));
       setReset(null);
     }
@@ -53,7 +50,7 @@ function Usuarios() {
         searchKeys={["nombre", "username", "email", "rol"]}
         filterKey="rol" filterOptions={roles.map((r) => r.label)}
         canDeleteRow={(r) => r.id !== yo}
-        onCreated={(r) => r["clave_provisoria"] && setClave({ nombre: r["nombre"], username: r["username"], clave: r["clave_provisoria"] })}
+        onCreated={(r) => toast.success(`Usuario creado. Le enviamos la contraseña provisoria a ${r["email"]}.`)}
         rowActions={(r) => r.id === yo ? null : (
           <DropdownMenuItem onClick={() => setReset(r)}><KeyRound className="size-4" /> Restablecer contraseña</DropdownMenuItem>
         )}
@@ -82,7 +79,7 @@ function Usuarios() {
           <AlertDialogHeader>
             <AlertDialogTitle>¿Restablecer la contraseña de {reset?.["nombre"]}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Su contraseña actual deja de valer y se cierran todas sus sesiones. Se genera una contraseña provisoria (válida 24 horas) que vas a ver una sola vez para entregársela.
+              Se le enviará por correo (a {reset?.["email"]}) una nueva contraseña provisoria, válida 24 horas. Su contraseña actual deja de valer y se cierran todas sus sesiones.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -94,7 +91,6 @@ function Usuarios() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <ClaveProvisoriaDialog data={clave} onClose={() => setClave(null)} />
     </>
   );
 }

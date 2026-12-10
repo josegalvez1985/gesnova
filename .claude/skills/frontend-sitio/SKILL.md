@@ -21,7 +21,7 @@ Esta skill es el resumen operativo.
 | Cliente HTTP | `lib/api.ts` (`api()`, `ApiError`, `mensajeError`; 401 → `/login`, 403 provisoria → `/cambiar-clave`) |
 | Hooks de datos (React Query) | `lib/queries.ts` (`useLista`, `useDetalle`, `useConsulta`, `useCrud`, `useOpciones`, `useLogin`…) |
 | Sesión y roles | `lib/auth.ts` (`useSession`: `undefined` mientras hidrata; `usePermisos`: `canWrite`, `isAdmin`) |
-| Cambio de contraseña / provisoria | `routes/cambiar-clave.tsx`, `components/app/ClaveProvisoriaDialog.tsx` |
+| Cambio de contraseña / provisoria | `routes/cambiar-clave.tsx`, `routes/olvide-clave.tsx`, `routes/perfil.tsx`, `components/app/CambiarClaveForm.tsx` |
 | Formatos y constantes | `lib/format.ts` (`money`, `fdate`, `haceCuanto`…), `lib/constantes.ts` |
 | `<head>` por ruta | `seo(título, descripción)` de `lib/seo.ts` |
 | Marca y temas | `lib/brand.ts`, `src/styles.css` (tokens oklch, claro y `.dark`) |

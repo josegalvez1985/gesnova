@@ -58,6 +58,27 @@ describe("cliente de la API", () => {
     expect(fetchMock.mock.calls[0]![1].headers["X-Gesnova-Token"]).toBeUndefined();
   });
 
+  it("auth/olvide no manda token aunque haya sesión ni limpia la sesión ante un 401", async () => {
+    saveSession(sesion(), false);
+    fetchMock.mockResolvedValue(respuesta(401, { error: "No autorizado" }));
+    await expect(api("auth/olvide", { method: "POST", body: { usuario: "ana" } })).rejects.toMatchObject({ status: 401 });
+    expect(getSession()).not.toBeNull();
+    expect(fetchMock.mock.calls[0]![1].headers["X-Gesnova-Token"]).toBeUndefined();
+  });
+
+  it("auth/registro no manda token aunque no se pida sinSesion", async () => {
+    saveSession(sesion(), false);
+    fetchMock.mockResolvedValue(respuesta(201, { email: "a@b.c" }));
+    await expect(api("auth/registro", { method: "POST", body: { empresa: "X" } })).resolves.toEqual({ email: "a@b.c" });
+    expect(fetchMock.mock.calls[0]![1].headers["X-Gesnova-Token"]).toBeUndefined();
+    expect(getSession()).not.toBeNull();
+  });
+
+  it("un 503 de auth/olvide muestra el mensaje de la API sin cerrar la sesión", async () => {
+    fetchMock.mockResolvedValue(respuesta(503, { error: "No pudimos enviar el correo. Intentá de nuevo." }));
+    await expect(api("auth/olvide", { method: "POST", sinSesion: true, body: { usuario: "ana" } })).rejects.toMatchObject({ status: 503, message: "No pudimos enviar el correo. Intentá de nuevo." });
+  });
+
   it("un 400 de auth/clave no cierra la sesión", async () => {
     saveSession(sesion(true), false);
     fetchMock.mockResolvedValue(respuesta(400, { error: "La contraseña actual no es correcta" }));

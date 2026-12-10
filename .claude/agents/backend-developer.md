@@ -41,7 +41,7 @@ Responde siempre en español.
   `COMMIT` antes de responder.
 - Endpoints nuevos: plantilla + handler en el bloque del módulo ORDS (helpers `plantilla`,
   `handler`, `parametro`, `crud`) y una línea en el encabezado del script.
-- Actualizar la verificación final (objetos válidos y cantidad de endpoints, hoy 32 y 77).
+- Actualizar la verificación final (objetos válidos y cantidad de endpoints, hoy 34 y 79).
 - SQL dinámico solo con bind variables.
 
 ## Qué entregas

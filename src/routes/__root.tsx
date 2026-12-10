@@ -131,7 +131,7 @@ function Gate() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const isLogin = path === "/login" || path === "/registro";
+  const isLogin = path === "/login" || path === "/registro" || path === "/olvide-clave";
   const isClave = path === "/cambiar-clave";
   const obligada = !!session?.usuario.cambiar_clave;
   const perfil = usePerfil();

@@ -1,6 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, ChevronsLeft, Menu, Moon, Search, Sun, LogOut, User, KeyRound, Loader2 } from "lucide-react";
+import { Bell, ChevronsLeft, Menu, Moon, Search, Sun, LogOut, User, Loader2 } from "lucide-react";
 import { NAV } from "./nav";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -147,9 +147,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="hidden text-left leading-tight md:block"><p className="text-sm font-medium">{userName}</p><p className="text-xs text-muted-foreground">{userRol}</p></div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem asChild><Link to="/configuracion"><User className="size-4" /> Mi perfil</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link to="/perfil"><User className="size-4" /> Mi perfil</Link></DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild><Link to="/cambiar-clave"><KeyRound className="size-4" /> Cambiar contraseña</Link></DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setConfirmarSalida(true)}><LogOut className="size-4" /> Cerrar sesión</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

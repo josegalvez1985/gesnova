@@ -21,7 +21,7 @@ Eres el QA de GESNOVA. Responde siempre en español.
   (5 fallos bloquean la cuenta 15 min) requiere aprobación explícita.
 - Los `.sql` de `database/` no se pueden probar desde aquí: los corre Jose en APEX. Revisa su
   lógica leyendo y arma la lista de comprobaciones para que él las haga (la verificación final
-  de `gesnova_api.sql` espera 32 objetos válidos, 0 inválidos y 77 endpoints).
+  de `gesnova_api.sql` espera 34 objetos válidos, 0 inválidos y 79 endpoints).
 - Plan manual de referencia: `TESTING_GUIA.md` (360px, 768px, 1920px; teclado y NVDA).
 
 ## Cómo trabajas

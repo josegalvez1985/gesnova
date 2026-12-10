@@ -187,12 +187,13 @@ Oportunidades típicas:
 Pedido por Jose, 10/12/2026. Requiere la API publicada en ORDS y, la primera vez, `BEGIN PKG_AUTH.CLAVE_INICIAL('admin'); END;` ejecutado (ver [docs/api.md](docs/api.md), sección 7). **Estas pruebas no se corrieron todavía contra el servidor real:** son el plan para hacerlo.
 
 1. **Primer ingreso del admin y cambio obligatorio.** Ingresar con `admin` y la provisoria que imprime `PKG_AUTH.CLAVE_INICIAL` (por `DBMS_OUTPUT`). Esperado: se abre `/cambiar-clave` ("Definí tu contraseña") y no se cargan datos hasta definir una nueva (8 a 100 caracteres, con letras y números). Después, la provisoria vieja responde `401`.
-2. **Alta de usuario y provisoria mostrada una sola vez.** En Usuarios, crear un usuario. Esperado: aparece la clave provisoria con el botón Copiar. Al cerrar el diálogo no vuelve a mostrarse: para verla otra vez hay que restablecerla.
-3. **Restablecer contraseña.** En Usuarios, la acción "Restablecer contraseña" sobre otro usuario. Esperado: aparece una provisoria nueva; la contraseña anterior ya no sirve y las sesiones de ese usuario se cierran (su próximo pedido responde `401`).
+2. **Alta de usuario con provisoria por correo.** En Usuarios, crear un usuario con un correo al que tengas acceso. Esperado: el aviso indica a qué correo se envió, no aparece ninguna contraseña en pantalla y llega el correo con la provisoria (revisar también la carpeta de no deseado). Con un correo mal escrito, el alta responde `400` y no crea nada.
+3. **Restablecer contraseña.** En Usuarios, la acción "Restablecer contraseña" sobre otro usuario. Esperado: llega una provisoria nueva por correo y no se muestra en pantalla; la contraseña anterior ya no sirve y las sesiones de ese usuario se cierran (su próximo pedido responde `401`).
 4. **Rol Solo lectura sin botones de escritura.** Ingresar con un usuario de rol "Solo lectura". Esperado: en las pantallas CRUD no aparecen Nuevo, Editar ni Eliminar. En Usuarios no aparecen Nuevo, Editar, Eliminar ni Restablecer contraseña para ningún rol que no sea Administrador. En Configuración, los campos quedan deshabilitados con el aviso "Solo el Administrador puede modificar los datos de la empresa.".
 5. **Sesión vencida lleva a /login.** Para probarlo sin esperar 8 horas, editar el token guardado (clave `gesnova:session`, en DevTools → Application) y recargar. Esperado: el siguiente pedido responde `401`, la sesión se cierra y se vuelve a `/login`.
 6. **Mantener la sesión iniciada.** Ingresar con la casilla marcada y revisar en DevTools que la sesión esté en `localStorage`; cerrar el navegador y volver: sigue dentro (30 días). Sin la casilla, la sesión está en `sessionStorage` y se pierde al cerrar la pestaña. En ningún caso se guarda la contraseña.
 7. **Borrado con 409.** Intentar borrar un cliente con órdenes o equipos asociados. Esperado: la API responde `409`, el front muestra su mensaje y el registro sigue en la lista.
+8. **Restablecer la propia contraseña.** Como Administrador, intentar restablecer tu propia fila (desde la pantalla o con un pedido a `usuarios/:id/provisoria` con tu id). Esperado: `409` con "No podés restablecer tu propia contraseña: cambiala desde tu perfil". Tu contraseña y tus sesiones no cambian.
 
 ### Registro de empresa
 
@@ -200,12 +201,37 @@ Pedido por Jose, 10/12/2026. Requiere la API con `auth/registro` reejecutada en 
 
 1. **Enlaces entre login y registro.** Sin sesión, en `/login` el enlace "Registrala" lleva a `/registro`, y el enlace de `/registro` lleva a `/login`. Esperado: ambos funcionan sin pedir ingreso.
 2. **Redirección si ya hay sesión.** Con sesión iniciada, abrir `/registro`. Esperado: vuelve a `/` y no se muestra el formulario.
-3. **Validaciones por campo.** Enviar vacío. Esperado: cada obligatorio muestra su mensaje junto al campo, el foco va al primero y no sale ningún pedido a `auth/registro` (DevTools → Network). Después probar: correo `ana@` (debe pedir un correo válido), usuario con espacios o con `@`, contraseña solo con letras, y "Repetir" distinto de la contraseña.
+3. **Validaciones por campo.** Enviar vacío. Esperado: cada obligatorio muestra su mensaje junto al campo, el foco va al primero y no sale ningún pedido a `auth/registro` (DevTools → Network). Después probar: correo `ana@` (debe pedir un correo válido) y usuario con espacios o con `@`.
 4. **409 marcado en el campo.** Requiere aprobación de Jose antes de ejecutarla, porque escribe datos reales (la prueba 5 crea la empresa). Repetir con el RUC de la prueba 5. Esperado: `409` con el mensaje "Ya existe una empresa con ese RUC" debajo del campo RUC, con el foco en ese campo. Lo mismo con un usuario o un correo ya usados, en su campo. Un 409 genérico (por ejemplo, dos envíos a la vez) queda como mensaje general, no en un campo.
-5. **Registro válido → dashboard como Administrador.** Requiere aprobación de Jose (escribe datos reales). Completar los dos grupos con datos de prueba y tocar **Registrar empresa**. Esperado: aparece "Empresa registrada", se abre `/` y el menú muestra el rol Administrador. Después, en Usuarios, crear un usuario y ver la provisoria (prueba 2).
-6. **Mantener la sesión iniciada en el registro.** Marcada: la sesión queda en `localStorage` y sigue al cerrar el navegador (30 días). Sin marcar: queda en `sessionStorage` y se pierde al cerrar la pestaña. En ningún caso se guarda la contraseña.
+5. **Registro válido → pantalla "Revisá tu correo".** Requiere aprobación de Jose (escribe datos reales y envía un correo). Completar los dos grupos con datos de prueba, con un correo propio, y tocar **Registrar empresa**. Esperado: aparece "Revisá tu correo" con el botón "Ir a iniciar sesión", y llega el correo con la provisoria. Con ese usuario o correo y la provisoria, `/cambiar-clave` pide definir la contraseña; después, el menú muestra el rol Administrador. Luego, en Usuarios, crear un usuario y revisar su correo (prueba 2).
+6. **Sin campos de contraseña.** En `/registro` no hay campos de contraseña ni la casilla "Mantener la sesión iniciada". Esperado: el formulario pide solo los datos de la empresa y de la cuenta de administrador. Después del alta no queda sesión: en DevTools → Application no hay `gesnova:session`.
 7. **Responsive y tema.** Revisar `/registro` a 360px, 768px y 1920px, en claro y oscuro. Esperado: los campos y el botón se ven sin scroll horizontal, los mensajes de error no quedan tapados y el botón "Registrar empresa" tiene área táctil suficiente (checklist de la sección 1).
-8. **Servidor caído.** En DevTools → Network, marcar Offline y tocar **Registrar empresa**. Esperado: aparece un mensaje general (no en un campo), los datos del formulario se conservan y el botón vuelve a estar habilitado.
+8. **Servidor caído o correo no encolado.** En DevTools → Network, marcar Offline y tocar **Registrar empresa**. Esperado: aparece un mensaje general (no en un campo), los datos del formulario se conservan y el botón vuelve a estar habilitado. Si la API responde `503` ("No pudimos enviar el correo…"), el resultado es el mismo y la empresa no se crea.
+
+### Olvidé mi contraseña y Mi perfil
+
+Pedido por Jose, 10/12/2026. Requiere `auth/olvide` y el resto de la API reejecutados en APEX (ver [docs/api.md](docs/api.md), sección 7). **Estas pruebas no se corrieron todavía, ni en el navegador ni contra ORDS.**
+
+1. **Enlace desde el ingreso.** Sin sesión, en `/login` tocar "¿Olvidaste tu contraseña?". Esperado: se abre `/olvide-clave` sin pedir ingreso.
+2. **Respuesta igual para cualquier cuenta.** Pedir la temporal con un usuario inexistente y con uno real. Esperado: en los dos casos aparece "Revisá tu correo" con el mismo mensaje. Solo la cuenta real recibe correo.
+3. **Campo vacío.** Enviar sin escribir nada. Esperado: el campo pide el dato, o la API responde `400` ("Ingresá tu usuario o correo"). No llega ningún correo.
+4. **Temporal válida.** Con un usuario real, pedir la temporal. Esperado: llega el correo; la contraseña actual sigue sirviendo en `/login`; al ingresar con la temporal, `/cambiar-clave` obliga a definir una nueva. La temporal vence a la hora.
+5. **Límite de 5 minutos.** Pedir la temporal dos veces seguidas para la misma cuenta. Esperado: llega un solo correo; el segundo pedido responde igual y no envía nada.
+6. **Cuenta suspendida.** Pedir la temporal para una cuenta suspendida. Esperado: no llega correo y la respuesta es la misma.
+7. **Bitácora.** Después de un pedido que envía, la bitácora (`GET bitacora`) muestra "Contraseña temporal solicitada por …".
+8. **Mi perfil.** Desde el menú con tu nombre, tocar "Mi perfil". Esperado: se abre `/perfil` con los datos de la cuenta y el panel "Cambiar contraseña". El menú ya no tiene "Cambiar contraseña". Con la contraseña actual mal escrita, el error cuenta para el bloqueo de 5 intentos.
+9. **Configuración no es el perfil.** Abrir Administración → Configuración. Esperado: muestra los datos de la empresa, no los de la cuenta.
+
+### Ayuda y sugerencias (correo de soporte)
+
+Pedido por Jose, 10/12/2026. Es un enlace `mailto:`, sin backend: no hay pedido a la API, así que no hace falta ORDS para probarlo. **Estas pruebas no se corrieron todavía, ni en el navegador.** El destinatario esperado es `CORREO_SOPORTE` (`src/lib/constantes.ts`): `jose.jgalvez@gmail.com`.
+
+1. **Enlace desde el ingreso.** Sin sesión, en `/login` tocar "Escribinos". Esperado: se abre el programa de correo con destinatario `CORREO_SOPORTE`, asunto `[GESNOVA] Ayuda` y la plantilla de Ayuda. En DevTools → Network no sale ningún pedido.
+2. **Motivos en Mi perfil.** En `/perfil`, elegir cada motivo (Ayuda, Sugerencia, Mejora, Error) y tocar "Escribir correo". Esperado: el asunto es `[GESNOVA] <motivo>` y el cuerpo tiene la plantilla de ese motivo. Error pide qué estabas haciendo, qué esperabas, qué pasó y la pantalla.
+3. **Datos del cuerpo.** En el borrador, después de la plantilla y una línea `---`, aparecen usuario, empresa, rol, ruta y navegador. Esperado: no aparece ninguna contraseña, provisoria ni token.
+4. **Sin programa de correo.** En un equipo sin cliente de correo asociado a `mailto:`, tocar "Escribir correo". Esperado: la página sigue igual, sin error en pantalla, y la dirección queda visible. Tocar "Copiar dirección": aparece "Dirección copiada.". Repetir en un origen sin contexto seguro (http fuera de localhost): el portapapeles no está disponible y aparece "No pudimos copiarla. Escribí a …".
+5. **360px.** En `/login` y en `/perfil`, el enlace "Escribinos" y el panel "Ayuda y sugerencias" se ven sin scroll horizontal. La dirección baja de línea y los botones tienen área táctil de 44 px con `pointer-coarse`. Repetir a 768px y 1920px.
+6. **Teclado y lector.** Con Tab, llegar a "Escribinos" (en `/login`) y, en `/perfil`, al selector "Motivo", a "Escribir correo" y a "Copiar dirección". Esperado: el foco se ve en cada uno (anillo de 2 px), el selector responde a las flechas y el lector anuncia "Motivo".
 
 ---
 

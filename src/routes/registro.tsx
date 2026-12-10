@@ -1,12 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { Loader2, MailCheck } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { getSession } from "@/lib/auth";
 import { useRegistro } from "@/lib/queries";
 import { ApiError, mensajeError } from "@/lib/api";
-import { validarFormatoClave } from "@/lib/clave";
 
 export const Route = createFileRoute("/registro")({
   head: () => ({
@@ -47,9 +45,7 @@ type Campo =
   | "zona_horaria"
   | "nombre"
   | "username"
-  | "email"
-  | "clave"
-  | "repetir";
+  | "email";
 type Errores = Partial<Record<Campo, string>>;
 const ORDEN: Campo[] = [
   "empresa",
@@ -59,8 +55,6 @@ const ORDEN: Campo[] = [
   "nombre",
   "username",
   "email",
-  "clave",
-  "repetir",
 ];
 
 function validar(v: Record<Campo, string>): Errores {
@@ -82,13 +76,6 @@ function validar(v: Record<Campo, string>): Errores {
   else if (mail.length > 150) e.email = "El correo no puede pasar de 150 caracteres.";
   else if (!/^[^\s@]+@[^\s@]+$/.test(mail))
     e.email = "Ingresá un correo válido (hasta 150 caracteres).";
-  if (!v.clave) e.clave = "Elegí una contraseña.";
-  else {
-    const f = validarFormatoClave(v.clave);
-    if (f) e.clave = f;
-  }
-  if (!v.repetir) e.repetir = "Repetí la contraseña.";
-  else if (v.repetir !== v.clave) e.repetir = "Las contraseñas no coinciden.";
   return e;
 }
 
@@ -112,11 +99,8 @@ function RegistroPage() {
     nombre: "",
     username: "",
     email: "",
-    clave: "",
-    repetir: "",
   });
-  const [recordar, setRecordar] = useState(false);
-  const [show, setShow] = useState(false);
+  const [enviado, setEnviado] = useState<string | null>(null);
   const [errs, setErrs] = useState<Errores>({});
   const [general, setGeneral] = useState<string | null>(null);
 
@@ -152,14 +136,9 @@ function RegistroPage() {
         nombre: v.nombre.trim(),
         username: v.username.trim(),
         email: v.email.trim(),
-        clave: v.clave,
-        recordar,
       },
       {
-        onSuccess: () => {
-          toast.success("Empresa registrada");
-          navigate({ to: "/" });
-        },
+        onSuccess: (r) => setEnviado(r?.email || v.email.trim()),
         onError: (err) => {
           const m = mensajeError(err);
           const campo =
@@ -235,29 +214,6 @@ function RegistroPage() {
       </select>
     </label>
   );
-  const clave = (k: "clave" | "repetir", label: string, hint?: string) => (
-    <label className="block space-y-1.5">
-      <span className="text-sm font-medium">
-        {label}
-        <span aria-hidden="true"> *</span>
-      </span>
-      <input
-        {...attrs(k)}
-        type={show ? "text" : "password"}
-        className={field + " pr-12"}
-        value={v[k]}
-        onChange={set(k)}
-        placeholder="••••••••"
-        autoComplete="new-password"
-        maxLength={100}
-        required
-        aria-required
-      />
-      {hint && !errs[k] && <span className="block text-xs text-muted-foreground">{hint}</span>}
-      {error(k)}
-    </label>
-  );
-
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between overflow-hidden bg-sidebar p-10 lg:flex">
@@ -284,6 +240,27 @@ function RegistroPage() {
       </div>
 
       <div className="flex items-start justify-center bg-background p-6 lg:items-center">
+        {enviado ? (
+          <div className="w-full max-w-md space-y-6 py-4" role="status">
+            <div className="grid size-12 place-items-center rounded-full bg-success/15 text-success">
+              <MailCheck aria-hidden="true" className="size-6" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-bold">Revisá tu correo</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Te enviamos una contraseña provisoria a <strong className="break-all text-foreground">{enviado}</strong>.
+                Revisá tu correo (y la carpeta de no deseado) e ingresá con tu usuario o correo y esa
+                contraseña. Te vamos a pedir que definas una nueva.
+              </p>
+            </div>
+            <Link
+              to="/login"
+              className="flex h-10 w-full items-center justify-center rounded-md bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11"
+            >
+              Ir a iniciar sesión
+            </Link>
+          </div>
+        ) : (
         <form
           onSubmit={submit}
           noValidate
@@ -332,26 +309,9 @@ function RegistroPage() {
               type: "email",
               ph: "vos@empresa.com",
             })}
-            {clave("clave", "Contraseña", "De 8 a 100 caracteres, con letras y números.")}
-            {clave("repetir", "Repetí la contraseña")}
-            <button
-              type="button"
-              onClick={() => setShow(!show)}
-              aria-pressed={show}
-              className="inline-flex min-h-9 items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
-            >
-              {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              {show ? "Ocultar contraseñas" : "Mostrar contraseñas"}
-            </button>
-            <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm pointer-coarse:min-h-11">
-              <input
-                type="checkbox"
-                checked={recordar}
-                onChange={(e) => setRecordar(e.target.checked)}
-                className="size-4 accent-[var(--primary)]"
-              />
-              Mantener la sesión iniciada
-            </label>
+            <p className="text-xs text-muted-foreground">
+              No elegís contraseña ahora: te enviamos una provisoria a tu correo.
+            </p>
           </fieldset>
 
           {general && (
@@ -379,6 +339,7 @@ function RegistroPage() {
             </Link>
           </p>
         </form>
+        )}
       </div>
     </div>
   );

@@ -28,9 +28,12 @@ function limpiar(body: unknown) {
   return body;
 }
 
+/** Endpoints públicos: sin token y un 401 no significa sesión vencida. */
+const PUBLICOS = ["auth/login", "auth/registro", "auth/olvide"];
+
 function manejoGlobal(path: string, status: number, mensaje: string) {
-  // 401 fuera del login/registro: la sesión ya no sirve. El Gate redirige a /login al quedar sin sesión.
-  if (status === 401 && path !== "auth/login" && path !== "auth/registro" && path !== "auth/logout" && getSession()) {
+  // 401 fuera de los endpoints públicos: la sesión ya no sirve. El Gate redirige a /login al quedar sin sesión.
+  if (status === 401 && !PUBLICOS.includes(path) && path !== "auth/logout" && getSession()) {
     clearSession();
     toast.error(mensaje || "Tu sesión venció. Ingresá de nuevo.");
   }
@@ -41,7 +44,7 @@ function manejoGlobal(path: string, status: number, mensaje: string) {
 export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
   const clean = path.replace(/^\/+/, "");
   const headers: Record<string, string> = { Accept: "application/json" };
-  const token = opts.sinSesion ? null : getToken();
+  const token = opts.sinSesion || PUBLICOS.includes(clean) ? null : getToken();
   if (token) headers["X-Gesnova-Token"] = token;
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
 

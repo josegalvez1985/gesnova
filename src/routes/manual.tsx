@@ -64,6 +64,8 @@ type Ruta =
   | "/configuracion"
   | "/registro"
   | "/cambiar-clave"
+  | "/perfil"
+  | "/olvide-clave"
   | "/login";
 const L = ({ to, children }: { to: Ruta; children: ReactNode }) => (
   <Link to={to} className={enlace}>
@@ -76,8 +78,13 @@ const PASOS_ADMIN: { titulo: string; texto: ReactNode }[] = [
     titulo: "Registrá la empresa",
     texto: (
       <>
-        Entrá a <L to="/registro">Registro</L>, cargá los datos de la empresa y los tuyos. Quedás
-        como Administrador. El correo, el usuario y el RUC no se pueden repetir en todo el sistema.
+        Entrá a <L to="/registro">Registro</L>, cargá los datos de la empresa y los tuyos (el
+        registro no pide contraseña) y tocá <strong>Registrar empresa</strong>. Quedás como
+        Administrador y te llega una contraseña provisoria por correo (vale 24 horas). Después
+        aparece la pantalla <strong>Revisá tu correo</strong>: tocá{" "}
+        <strong>Ir a iniciar sesión</strong>, ingresá con tu usuario o correo y la provisoria, y
+        definí tu contraseña. El correo, el usuario y el RUC no se pueden repetir en todo el
+        sistema.
       </>
     ),
   },
@@ -104,8 +111,8 @@ const PASOS_ADMIN: { titulo: string; texto: ReactNode }[] = [
     texto: (
       <>
         En <L to="/usuarios">Usuarios y permisos</L> cargá nombre, usuario, correo y rol de cada
-        persona. La contraseña provisoria se muestra una sola vez: copiala y entregala en mano,
-        porque GESNOVA no envía correos. Vale 24 horas.
+        persona. GESNOVA le envía la contraseña provisoria por correo (vale 24 horas); nunca se
+        muestra en pantalla. Revisá que el correo esté bien escrito.
       </>
     ),
   },
@@ -143,6 +150,17 @@ const PASOS_ADMIN: { titulo: string; texto: ReactNode }[] = [
       <>
         En <L to="/mantenimiento">Mantenimiento</L> elegí el equipo, la frecuencia y la fecha del
         próximo mantenimiento. Los vas a ver también en el <L to="/calendario">Calendario</L>.
+      </>
+    ),
+  },
+  {
+    titulo: "Revisá el calendario y los reportes",
+    texto: (
+      <>
+        El <L to="/calendario">Calendario</L> muestra las visitas, los mantenimientos programados y
+        las órdenes con fecha prevista, por rango de fechas. <L to="/reportes">Reportes</L> muestra
+        los indicadores clave del negocio y el desempeño del equipo. Todavía no hay pantalla para
+        cargar gastos, así que no se pueden registrar desde la app.
       </>
     ),
   },
@@ -312,18 +330,24 @@ const FAQ: { q: string; a: ReactNode }[] = [
     q: "Olvidé mi contraseña",
     a: (
       <>
-        No hay recuperación por correo. Pedile a tu Administrador que use{" "}
-        <strong>Restablecer contraseña</strong> en Usuarios y permisos: te entrega una provisoria y,
-        al ingresar, definís una nueva.
+        En <L to="/login">Ingresar</L> tocá <strong>¿Olvidaste tu contraseña?</strong>, escribí tu
+        usuario o correo y te enviamos una contraseña temporal por correo. Vale 1 hora, tu
+        contraseña actual sigue funcionando hasta que uses la temporal y, al entrar con ella,
+        definís una nueva. Si no te llega, pedile a tu Administrador que use{" "}
+        <strong>Restablecer contraseña</strong> en Usuarios y permisos.
       </>
     ),
   },
   {
-    q: "Mi contraseña provisoria no funciona",
+    q: "No tengo mi contraseña provisoria",
     a: (
       <>
-        Vale 24 horas. Si venció, pedile al Administrador que te genere otra. Al hacerlo, tu
-        contraseña anterior deja de valer.
+        Te la envía GESNOVA a tu correo, al registrar la empresa o cuando tu Administrador te crea
+        el usuario. Si no la encontrás o venció, tocá{" "}
+        <L to="/olvide-clave">¿Olvidaste tu contraseña?</L> en la pantalla de ingreso: te llega una
+        temporal por correo (vale 1 hora) y tu contraseña anterior sigue valiendo hasta que ingreses
+        con la temporal. Si tampoco te llega, pedile al Administrador que use{" "}
+        <strong>Restablecer contraseña</strong>: en ese caso tu contraseña anterior deja de valer.
       </>
     ),
   },
@@ -340,6 +364,25 @@ const FAQ: { q: string; a: ReactNode }[] = [
     a: <>No. Cada empresa ve únicamente sus propios datos.</>,
   },
   {
+    q: "¿Puedo cambiar mi propio rol o suspender mi cuenta?",
+    a: (
+      <>
+        No. La pantalla lo impide, y tampoco podés eliminarte ni restablecer tu propia contraseña:
+        para cambiarla usá <L to="/perfil">Mi perfil</L>. Eso lo tiene que hacer otro
+        Administrador.
+      </>
+    ),
+  },
+  {
+    q: "¿Por qué no puedo cargar gastos o productos?",
+    a: (
+      <>
+        Todavía no hay pantalla para cargar gastos. Productos todavía no está disponible: el stock
+        se gestiona en <L to="/inventario">Inventario</L>.
+      </>
+    ),
+  },
+  {
     q: "Me aparece que el correo, el usuario o el RUC ya existe",
     a: (
       <>
@@ -352,8 +395,11 @@ const FAQ: { q: string; a: ReactNode }[] = [
     q: "No le llegó la contraseña provisoria a un usuario",
     a: (
       <>
-        GESNOVA no envía correos. La contraseña se muestra una sola vez al crear el usuario o al
-        restablecerla, y hay que entregarla en mano. Si no la copiaste, restablecela de nuevo.
+        GESNOVA la envía por correo al crear el usuario o al restablecerla; nunca se muestra en
+        pantalla. Pedile que revise la carpeta de no deseado y que el correo cargado sea el
+        correcto (editalo en Usuarios y permisos) y volvé a usar{" "}
+        <strong>Restablecer contraseña</strong>. Un Administrador no puede restablecer su propia
+        contraseña: la cambia desde <L to="/perfil">Mi perfil</L>.
       </>
     ),
   },
@@ -448,8 +494,9 @@ function Manual() {
               [
                 "Ingresá con la provisoria",
                 <>
-                  Tu Administrador te entrega un usuario (o tu correo) y una contraseña provisoria.
-                  Entrá en <L to="/login">Ingresar</L> con esos datos.
+                  Te llega una contraseña provisoria a tu correo (al registrar la empresa o cuando
+                  tu Administrador te crea el usuario). Entrá en <L to="/login">Ingresar</L> con tu
+                  usuario o correo y esa contraseña.
                 </>,
               ],
               [
@@ -578,16 +625,27 @@ function Manual() {
                 "Cambiar tu contraseña",
                 <>
                   Abrí el menú con tu nombre, arriba a la derecha, y elegí{" "}
-                  <L to="/cambiar-clave">Cambiar contraseña</L>. Necesitás la actual. La nueva lleva
-                  de 8 a 100 caracteres, con letras y números.
+                  <L to="/perfil">Mi perfil</L>. En "Cambiar contraseña" necesitás la actual. La
+                  nueva lleva de 8 a 100 caracteres, con letras y números. Al guardar se cierran tus
+                  otras sesiones abiertas.
                 </>,
               ],
               [
                 "Provisoria vencida",
                 <>
-                  La provisoria vale 24 horas. Si venció, o si olvidaste tu contraseña, el
-                  Administrador usa <strong>Restablecer contraseña</strong> en Usuarios y permisos.
-                  No hay recuperación por correo.
+                  La provisoria vale 24 horas. Si venció, pedí una temporal con{" "}
+                  <strong>¿Olvidaste tu contraseña?</strong> en <L to="/login">Ingresar</L>, o pedile
+                  al Administrador que use <strong>Restablecer contraseña</strong> en Usuarios y
+                  permisos: esa última deja de valer tu contraseña anterior. Él no puede hacerlo con
+                  su propia cuenta: la cambia desde Mi perfil.
+                </>,
+              ],
+              [
+                "Olvidé mi contraseña",
+                <>
+                  En <L to="/login">Ingresar</L> elegí <strong>¿Olvidaste tu contraseña?</strong> y
+                  te enviamos una temporal por correo. Vale 1 hora; tu contraseña actual sigue
+                  valiendo hasta que entres con la temporal, y ahí definís una nueva.
                 </>,
               ],
               [
@@ -595,6 +653,15 @@ function Manual() {
                 <>
                   Cinco intentos fallidos bloquean el ingreso durante 15 minutos. Esperá y volvé a
                   intentar.
+                </>,
+              ],
+              [
+                "Ayuda y sugerencias",
+                <>
+                  En <L to="/perfil">Mi perfil</L>, en "Ayuda y sugerencias", elegí el motivo
+                  (ayuda, sugerencia, mejora o error) y tocá <strong>Escribir correo</strong>. En{" "}
+                  <L to="/login">Ingresar</L> está el enlace <strong>Escribinos</strong>. Si no se
+                  abre tu programa de correo, copiá la dirección que aparece en el panel.
                 </>,
               ],
               [

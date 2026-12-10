@@ -24,7 +24,8 @@
 | **actividades.tsx** | `actividades` | titulo, tipo, fecha, tecnico_id, estado | ✅ Completo |
 | **usuarios.tsx** | `usuarios` | nombre, email, rol_id, estado, ultimo_acceso | ✅ Completo |
 | **empresas.tsx** | `empresas` | nombre_comercial, ruc, telefono, email, moneda, zona | ✅ Completo |
-| **configuracion.tsx** | `usuarios` + `roles` | email, password, rol (perfil usuario) | ✅ Completo |
+| **configuracion.tsx** | `usuarios` + `roles` | email, password, rol (perfil usuario) | ✅ Completo. Hasta el 10/12/2026: el perfil de la cuenta vivía acá; ahora está en `perfil.tsx` |
+| **perfil.tsx** | `usuarios` + `roles` (desde la sesión) | nombre, username, email, rol, empresa (solo lectura); cambio de contraseña con `POST auth/clave` | ✅ Escrito, sin probar contra ORDS |
 | **reportes.tsx** | `ordenes_trabajo` + `productos` | estados, ingresos, gastos (calculados) | ✅ Completo |
 
 ---
@@ -109,7 +110,7 @@ Ejecutar `database/gesnova_oracle.sql` y después `database/gesnova_api.sql` en 
 
 ### Fase 2: Backend + API (ORDS)
 
-Hecho en `database/gesnova_api.sql`, en vez de `src/server.ts` con Nitro: 78 endpoints bajo `https://oracleapex.com/ords/gesnova/api/` (por ejemplo, `GET clientes`, `POST clientes`, `PUT clientes/:id`, `DELETE clientes/:id`). Publicada en ORDS el 10/12/2026 con 77 endpoints: `auth/registro` se agregó después, y aparece al reejecutar `gesnova_api.sql`. Sin prueba en vivo todavía. Ver [docs/api.md](docs/api.md).
+Hecho en `database/gesnova_api.sql`, en vez de `src/server.ts` con Nitro: 79 endpoints bajo `https://oracleapex.com/ords/gesnova/api/` (por ejemplo, `GET clientes`, `POST clientes`, `PUT clientes/:id`, `DELETE clientes/:id`). Publicada en ORDS el 10/12/2026 con 77 endpoints: `auth/registro` y `auth/olvide` se agregaron después, y aparecen al reejecutar `gesnova_api.sql`. Sin prueba en vivo todavía. Ver [docs/api.md](docs/api.md).
 
 ### Fase 3: Conectar Frontend (2 semanas)
 ```

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronDown, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, Loader2, Mail } from "lucide-react";
+import { mailtoSoporte } from "@/lib/constantes";
 import { BRAND } from "@/lib/brand";
 import { getSession } from "@/lib/auth";
 import { useLogin } from "@/lib/queries";
@@ -83,6 +84,9 @@ function LoginPage() {
                 className="absolute right-1 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11"
                 aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}>{show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button>
             </div></label>
+          <p className="text-right text-sm">
+            <Link to="/olvide-clave" className="inline-flex min-h-9 items-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11">¿Olvidaste tu contraseña?</Link>
+          </p>
           <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm pointer-coarse:min-h-11">
             <input type="checkbox" checked={recordar} onChange={(e) => setRecordar(e.target.checked)} className="size-4 accent-[var(--primary)]" />
             Mantener la sesión iniciada
@@ -105,23 +109,30 @@ function LoginPage() {
           <div className="space-y-4 border-t px-4 py-4 text-muted-foreground">
             <p><strong className="text-foreground">Mi empresa todavía no usa GESNOVA.</strong>{" "}
               <Link to="/registro" className="inline-flex min-h-9 items-center rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11">Registrala</Link>.
-              Quien la registra queda como Administrador y entra con la contraseña que eligió.</p>
+              Quien la registra queda como Administrador y recibe la contraseña provisoria por correo.</p>
             <div>
               <p><strong className="text-foreground">Mi administrador me creó un usuario.</strong></p>
               <ol className="mt-1 list-decimal space-y-1 pl-5">
-                <li>Ingresá con tu usuario o correo y la contraseña provisoria que te dio.</li>
+                <li>Te llega la contraseña provisoria a tu correo (vale 24 horas). Ingresá con tu usuario o correo y esa contraseña.</li>
                 <li>Definí tu contraseña: de 8 a 100 caracteres, con letras y números.</li>
                 <li>Listo, ya podés usar GESNOVA.</li>
               </ol>
             </div>
             <p><strong className="text-foreground">Olvidé mi contraseña o la provisoria venció.</strong>{" "}
-              Pedile al administrador de tu empresa que use "Restablecer contraseña". La provisoria vale 24 horas y no hay recuperación por correo.</p>
+              Usá "¿Olvidaste tu contraseña?" para recibir una temporal por correo (vale 1 hora). Si no te llega, pedile al administrador de tu empresa que use "Restablecer contraseña".</p>
             <ul className="list-disc space-y-1 pl-5">
               <li>Con 5 intentos fallidos, el ingreso se bloquea 15 minutos. Esperá y volvé a intentar.</li>
               <li>"Mantener la sesión iniciada" la deja abierta 30 días; si no la marcás, dura 8 horas. Marcala solo en un equipo tuyo.</li>
             </ul>
           </div>
         </details>
+
+        <p className="text-center text-xs text-muted-foreground">
+          <a href={mailtoSoporte("Ayuda")} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11">
+            <Mail aria-hidden="true" className="size-3.5 shrink-0" />
+            ¿Necesitás ayuda o querés dejarnos una sugerencia? Escribinos
+          </a>
+        </p>
         </div>
       </div>
     </div>

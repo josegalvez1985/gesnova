@@ -11,10 +11,13 @@
 Jose, 10/12/2026.
 
 - **Ingreso con cuenta real:** la pantalla de ingreso ya se conecta al servidor de GESNOVA y dejó de ser una demostración. Se entra con usuario o correo. Después de 5 intentos fallidos, el ingreso se bloquea durante 15 minutos.
-- **Alta de empresas:** cualquier empresa puede registrarse en `/registro`. Quien se registra queda como administrador de su empresa.
-- **Usuarios con contraseña provisoria:** el administrador crea las cuentas de su equipo. La contraseña provisoria se muestra una sola vez, vale 24 horas y se entrega en persona, porque GESNOVA todavía no envía correos. Al ingresar por primera vez, la persona define su propia contraseña.
+- **Alta de empresas:** cualquier empresa puede registrarse en `/registro`, sin elegir contraseña. Quien se registra queda como administrador de su empresa y recibe por correo una contraseña provisoria, con la que entra.
+- **Contraseñas por correo:** las contraseñas provisorias llegan al correo de cada persona, vale 24 horas, y nunca se muestran en pantalla ni viajan en una respuesta del servidor. El administrador crea las cuentas de su equipo y la persona define su propia contraseña al ingresar por primera vez.
+- **Olvidé mi contraseña:** en la pantalla de ingreso, la persona pide una contraseña temporal por correo, que vale 1 hora. Su contraseña actual sigue valiendo hasta que entra con la temporal, y no llega más de un correo cada 5 minutos.
+- **Mi perfil:** en el menú, con tu nombre, abre tus datos de cuenta y el cambio de contraseña.
+- **Ayuda y sugerencias:** desde la pantalla de ingreso ("Escribinos") o desde Mi perfil, la persona escribe al equipo de GESNOVA eligiendo el motivo (ayuda, sugerencia, mejora o error). Se abre su programa de correo con el asunto y un texto guía listos. Si no tiene programa de correo, la dirección queda a la vista para copiarla.
 - **Manual en la app:** en el menú, Administración → Manual de usuario (`/manual`), con los primeros pasos, los roles, cada módulo y las preguntas frecuentes.
-- **Pendiente:** todavía no se probó contra el servidor real ni en el navegador, y la recuperación de contraseña por correo no está disponible.
+- **Pendiente:** el correo y estas pantallas todavía no se probaron contra el servidor real ni en el navegador. Antes de usarlas hay que cargar tres datos del correo y reejecutar la base en APEX, y poner la casilla de soporte real. Falta también un límite contra el uso abusivo del correo, que por ahora queda anotado para el equipo técnico ([docs/api.md](docs/api.md), sección 9).
 
 ---
 

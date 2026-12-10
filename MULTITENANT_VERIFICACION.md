@@ -120,7 +120,7 @@ CONSTRAINT uq_ordenes_numero UNIQUE (empresa_id, numero)
 
 Estos tres datos no se controlan dentro de cada empresa, sino en todo GESNOVA: `UQ_USUARIOS_EMAIL` y `UQ_USUARIOS_USERNAME` (sobre `LOWER()`, sin distinguir mayúsculas) y `UQ_EMPRESAS_RUC`. Así el ingreso con usuario o correo no necesita indicar empresa.
 
-La consecuencia es que una empresa puede saber que un usuario, un correo o un RUC ya existe en otra: `POST auth/registro` responde `409` con el mensaje del campo. El riesgo está registrado en [docs/api.md](docs/api.md), sección 9 (sin límite por IP ni verificación de correo).
+La consecuencia es que una empresa puede saber que un usuario, un correo o un RUC ya existe en otra: `POST auth/registro` responde `409` con el mensaje del campo. El riesgo está registrado en [docs/api.md](docs/api.md), sección 9 (sin límite por IP ni confirmación de correo). El abuso del cupo de `APEX_MAIL` es compartido por todas las empresas: no se aísla por `EMPRESA_ID`, y está en la misma sección 9.
 
 ---
 
@@ -224,7 +224,7 @@ app.get('/api/:recurso', async (req, res) => {
 
 - [ ] Setup Oracle APEX: ejecutar `gesnova_oracle.sql` y `gesnova_api.sql`
 - [ ] Cargar schema SQL (gesnova_oracle.sql)
-- [x] Alta de empresa nueva por `auth/registro` (sin sesión; el primer Administrador queda con la empresa): escrito el 10/12/2026 (Jose), pendiente de probar. Sin verificación de correo ni límite por IP (ver docs/api.md, sección 9)
+- [x] Alta de empresa nueva por `auth/registro` (sin sesión; el primer Administrador recibe su provisoria por correo y no inicia sesión): escrito el 10/12/2026 (Jose), pendiente de probar. Sin confirmación de correo ni límite por IP (ver docs/api.md, sección 9)
 - [x] Login en la API (`auth/login`, token en `X-Gesnova-Token`): escrito, pendiente de probar
 - [x] Empresa desde la sesión (`PKG_API.SESION`): escrito, pendiente de probar
 - [x] Filtro por `EMPRESA_ID` en cada consulta de los paquetes: escrito, pendiente de probar
