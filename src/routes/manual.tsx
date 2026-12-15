@@ -78,13 +78,10 @@ const PASOS_ADMIN: { titulo: string; texto: ReactNode }[] = [
     titulo: "Registrá la empresa",
     texto: (
       <>
-        Entrá a <L to="/registro">Registro</L>, cargá los datos de la empresa y los tuyos (el
-        registro no pide contraseña) y tocá <strong>Registrar empresa</strong>. Quedás como
-        Administrador y te llega una contraseña provisoria por correo (vale 24 horas). Después
-        aparece la pantalla <strong>Revisá tu correo</strong>: tocá{" "}
-        <strong>Ir a iniciar sesión</strong>, ingresá con tu usuario o correo y la provisoria, y
-        definí tu contraseña. El correo, el usuario y el RUC no se pueden repetir en todo el
-        sistema.
+        Entrá a <L to="/registro">Registro</L>, cargá los datos de la empresa y los tuyos, elegí una
+        contraseña y tocá <strong>Registrar empresa</strong>. Quedás como Administrador. Después
+        tocá <strong>Ir a iniciar sesión</strong> e ingresá con tu usuario o correo y la contraseña
+        elegida. El correo, el usuario y el RUC no se pueden repetir en todo el sistema.
       </>
     ),
   },
@@ -368,8 +365,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
     a: (
       <>
         No. La pantalla lo impide, y tampoco podés eliminarte ni restablecer tu propia contraseña:
-        para cambiarla usá <L to="/perfil">Mi perfil</L>. Eso lo tiene que hacer otro
-        Administrador.
+        para cambiarla usá <L to="/perfil">Mi perfil</L>. Eso lo tiene que hacer otro Administrador.
       </>
     ),
   },
@@ -396,10 +392,10 @@ const FAQ: { q: string; a: ReactNode }[] = [
     a: (
       <>
         GESNOVA la envía por correo al crear el usuario o al restablecerla; nunca se muestra en
-        pantalla. Pedile que revise la carpeta de no deseado y que el correo cargado sea el
-        correcto (editalo en Usuarios y permisos) y volvé a usar{" "}
-        <strong>Restablecer contraseña</strong>. Un Administrador no puede restablecer su propia
-        contraseña: la cambia desde <L to="/perfil">Mi perfil</L>.
+        pantalla. Pedile que revise la carpeta de no deseado y que el correo cargado sea el correcto
+        (editalo en Usuarios y permisos) y volvé a usar <strong>Restablecer contraseña</strong>. Un
+        Administrador no puede restablecer su propia contraseña: la cambia desde{" "}
+        <L to="/perfil">Mi perfil</L>.
       </>
     ),
   },
@@ -634,10 +630,10 @@ function Manual() {
                 "Provisoria vencida",
                 <>
                   La provisoria vale 24 horas. Si venció, pedí una temporal con{" "}
-                  <strong>¿Olvidaste tu contraseña?</strong> en <L to="/login">Ingresar</L>, o pedile
-                  al Administrador que use <strong>Restablecer contraseña</strong> en Usuarios y
-                  permisos: esa última deja de valer tu contraseña anterior. Él no puede hacerlo con
-                  su propia cuenta: la cambia desde Mi perfil.
+                  <strong>¿Olvidaste tu contraseña?</strong> en <L to="/login">Ingresar</L>, o
+                  pedile al Administrador que use <strong>Restablecer contraseña</strong> en
+                  Usuarios y permisos: esa última deja de valer tu contraseña anterior. Él no puede
+                  hacerlo con su propia cuenta: la cambia desde Mi perfil.
                 </>,
               ],
               [
