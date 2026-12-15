@@ -50,9 +50,10 @@ Menos roundtrips = menos tokens de contexto acumulado.
 Si ya editaste un archivo, no copies el resultado en tu respuesta. El usuario lo ve en el diff.
 Si creaste un archivo, no lo muestres entero en texto también.
 
-## 13. No usar Agent cuando Grep/Read basta
-Agent duplica todo el contexto en un subproceso. Solo úsalo para búsquedas amplias o tareas complejas.
-Para buscar una función o archivo específico, usa Grep o Glob directo.
+## 13. Usar siempre un agente en cada pedido
+Todo pedido se delega a un agente (Agent), eligiendo el especializado que corresponda
+(frontend-developer, backend-developer, qa-engineer, security-engineer, etc.; general-purpose si ninguno encaja).
+Pedido del usuario (2026-12-15): reemplaza la regla anterior "No usar Agent cuando Grep/Read basta".
 
 ## 14. Restricción de commits y pushes a repositorios remotos
 No se deben realizar commits ni pushes directamente a los repositorios remotos.
