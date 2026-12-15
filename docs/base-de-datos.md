@@ -2,12 +2,12 @@
 
 Diseño de la base de datos, derivado de las pantallas y formularios del frontend: 19 tablas (la 19, `ENVIOS_CORREO`, es técnica: registra los correos de contraseña para limitar envíos) y 6 vistas. `USUARIOS` tiene además `OLVIDO_HASH` y `OLVIDO_VENCE_EN` (temporal de "olvidé mi contraseña", separada de la provisoria). El acceso (ingreso, contraseñas y bloqueos) está en [MANUAL_USUARIO.md](../MANUAL_USUARIO.md), en sus notas de implementación.
 
-**Motor elegido: Oracle**, en Autonomous Database de [oracleapex.com](https://oracleapex.com), con APEX y ORDS. Decisión confirmada por Jose el 04/12/2026. Los scripts son:
+**Motor actual: Oracle**, en Autonomous Database de [oracleapex.com](https://oracleapex.com), con APEX y ORDS (decisión de Jose del 04/12/2026, vigente para el backend hasta la migración). **Motor destino: PostgreSQL en Neon**, decidido el 15/12/2026 por Jose: oracleapex.com es un servicio gratuito de evaluación, prohíbe datos de producción, borra el workspace a los 60 días sin actividad y no tiene backups. Los scripts de Oracle son:
 
 - [database/gesnova_oracle.sql](../database/gesnova_oracle.sql): tablas, vistas y datos semilla (Oracle 12c o superior).
 - [database/gesnova_api.sql](../database/gesnova_api.sql): paquetes PL/SQL y módulo ORDS. Ver [api.md](api.md).
 
-PostgreSQL, Supabase y Firebase Data Connect quedaron descartados. [database/gesnova_postgres.sql](../database/gesnova_postgres.sql) sigue en el repo como referencia, pero no es el camino elegido.
+Descartados: Firestore, Firebase (incluido SQL Connect y Cloud SQL), Supabase y OCI. [database/gesnova_postgres.sql](../database/gesnova_postgres.sql) es el esquema de Neon: está cargado y verificado por MCP (15/12/2026) con 19 tablas, 6 vistas, 19 PK, 30 FK, 31 índices y el trigger `trg_ot_fecha_cierre`, todo en el esquema `gesnova`, con 0 filas. Falta la capa de API y conectar el front (ver [PENDIENTES.md](../PENDIENTES.md)).
 
 ## 1. Cómo ejecutar en el servidor
 
@@ -17,7 +17,7 @@ El script de Oracle crea la estructura y carga datos semilla: los 5 roles, 8 cat
 
 **Oracle (APEX).** En SQL Workshop > SQL Scripts > Upload, subir el archivo y ejecutarlo con **Run**. El script no borra nada: sobre objetos que ya existen, sus `CREATE TABLE` fallan con ORA-00955 (esperado) y las semillas solo se insertan si no hay datos. Se quitó el bloque que borraba las tablas (`DROP TABLE ... PURGE`) porque la base de producción tiene datos reales; los cambios de estructura van en `database/migracion_*.sql`.
 
-**PostgreSQL (no es el camino elegido).** Corre en una transacción: si algo falla, no queda nada creado.
+**PostgreSQL (Neon, destino).** Corre en una transacción: si algo falla, no queda nada creado.
 
 ```sh
 createdb -E UTF8 gesnova

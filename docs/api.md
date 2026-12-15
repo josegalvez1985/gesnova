@@ -1,8 +1,8 @@
 # GESNOVA: API REST
 
-API de GESNOVA sobre la base Oracle, expuesta con ORDS en Oracle APEX (oracleapex.com). El código está en [database/gesnova_api.sql](../database/gesnova_api.sql): 17 paquetes PL/SQL (`PKG_API`, `PKG_AUTH`, `PKG_CORREO`, `PKG_GENERAL` y uno por tabla operativa) y el módulo ORDS `gesnova.api`.
+API de GESNOVA sobre la base Oracle, expuesta con ORDS en Oracle APEX (oracleapex.com). Es la API vigente; el backend migra a PostgreSQL en Neon (15/12/2026) y el contrato de este documento no cambia. El código está en [database/gesnova_api.sql](../database/gesnova_api.sql): 17 paquetes PL/SQL (`PKG_API`, `PKG_AUTH`, `PKG_CORREO`, `PKG_GENERAL` y uno por tabla operativa) y el módulo ORDS `gesnova.api`.
 
-> **Estado (10/12/2026): escrita y verificada con `tsc` y `npm test` 14/14, pero sin ejecutar en APEX ni probada contra ORDS ni en el navegador.** Desde el entorno de desarrollo no se llamó a oracleapex.com, así que ningún pedido real está confirmado. Los ejemplos describen el comportamiento del código, no una prueba. Antes (04/12/2026) figuraba como "escrita, en revisión".
+> **Estado (10/12/2026): escrita y verificada con `tsc` y `npm test` 14/14, pero sin ejecutar en APEX ni probada contra ORDS ni en el navegador.** Desde el entorno de desarrollo no se llamó a oracleapex.com, así que ningún pedido real está confirmado. Los ejemplos describen el comportamiento del código, no una prueba. Antes (04/12/2026) figuraba como "escrita, en revisión". Al 15/12/2026 el front sigue conectado a ORDS: la capa REST sobre Neon no existe todavía.
 >
 > Lo publicado en ORDS tiene 77 endpoints (catálogo OpenAPI de antes de `auth/registro`). Al reejecutar `database/gesnova_api.sql` en APEX pasan a ser **79 endpoints**, con `auth/registro` y `auth/olvide` nuevos. Catálogos: OpenAPI en `https://oracleapex.com/ords/gesnova/open-api-catalog/api/` (todos con el header `X-Gesnova-Token` salvo `auth/login`, `auth/registro` y `auth/olvide`) y metadatos en `https://oracleapex.com/ords/gesnova/metadata-catalog/` (20 recursos con GET). Lo que falta confirmar está en la sección [9](#9-pendientes-y-limitaciones).
 
@@ -259,7 +259,9 @@ Son las claves de las respuestas (función `DATOS` de cada paquete). Todas se de
 
 Los campos `bloqueado` y `cambiar_clave` son booleanos en JSON (`true` o `false`). En `notificaciones`, `leida` también. `POST usuarios` y `POST usuarios/:id/provisoria` agregan `correo_enviado` (`true`) a la respuesta de `usuarios`; ninguna respuesta trae la contraseña. Las fechas `creado_en` (bitácora y notificaciones) y `ultimo_acceso` (usuarios) llevan offset de zona horaria.
 
-## 7. Instalación en APEX
+## 7. Instalación en APEX (backend actual)
+
+> Vigente mientras el backend siga en oracleapex.com. El destino es PostgreSQL en Neon, con [database/gesnova_postgres.sql](../database/gesnova_postgres.sql) (ver [base-de-datos.md](base-de-datos.md)); esta sección no aplica a Neon.
 
 Orden de ejecución. `gesnova_api.sql` es reejecutable: los paquetes se reemplazan y el módulo ORDS se vuelve a definir completo. `gesnova_oracle.sql` no borra datos: crea el esquema en una base vacía, y reejecutarlo sobre una base cargada da `ORA-00955` y no cambia nada.
 

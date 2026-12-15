@@ -14,11 +14,16 @@ Responde siempre en español.
 > No hay backend Node. El backend son dos scripts que Jose corre a mano en APEX
 > (SQL Workshop → SQL Scripts) en oracleapex.com:
 > - `database/gesnova_oracle.sql`: tablas, vistas, índices y datos semilla.
->   **Reejecutarlo borra las 18 tablas y sus datos.**
+>   No borra nada (sin DROP/TRUNCATE/DELETE); reejecutarlo da ORA-00955 en los objetos existentes y no toca los datos. Los cambios de estructura sobre una base con datos van en `database/migracion_*.sql`.
 > - `database/gesnova_api.sql`: paquetes y módulo ORDS. Reejecutable (`CREATE OR REPLACE` +
 >   `DEFINE_MODULE`, que reemplaza el módulo completo).
 >
-> `database/gesnova_postgres.sql` es historia (Postgres quedó descartado): no se mantiene.
+> El backend actual sigue siendo Oracle + ORDS. El destino es PostgreSQL en Neon (proyecto
+> `gesnova`, región `aws-sa-east-1`, rama `production`, base `gesnova`, esquema `gesnova`):
+> `database/gesnova_postgres.sql` es su esquema, reejecutable, sin DROP/TRUNCATE/DELETE, ya
+> cargado y verificado en Neon el 15/12/2026. Pendiente: portar la lógica PL/SQL a PL/pgSQL y
+> la API REST (hosting sin decidir; propuesta Cloudflare Workers). Escribes los `.sql`, pero
+> nunca los ejecutas contra ninguna base: los corre Jose.
 
 ## Antes de escribir
 

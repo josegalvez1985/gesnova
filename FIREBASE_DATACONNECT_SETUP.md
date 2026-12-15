@@ -1,5 +1,7 @@
 # 🔥 Setup Firebase Data Connect - Guía paso a paso
 
+> **Obsoleto (15/12/2026): Firebase descartado.** Esta guía no aplica al proyecto: Firebase Data Connect, SQL Connect y Cloud SQL quedaron fuera, y el FortiGate de la red intercepta TLS en el puerto 3307. El destino de la base es PostgreSQL en Neon ([PENDIENTES.md](PENDIENTES.md)). No seguir estos pasos.
+
 > **Descartado (04/12/2026).** Firebase Data Connect no es el camino elegido para la base. La decisión es Oracle en oracleapex.com, con APEX y ORDS: ver [docs/base-de-datos.md](docs/base-de-datos.md) y [docs/api.md](docs/api.md). Esta guía se conserva como historia y no hay que seguirla.
 
 **Proyecto:** gesnova-9b2c2  

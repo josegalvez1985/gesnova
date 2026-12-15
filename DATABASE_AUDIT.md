@@ -106,7 +106,7 @@ ordenes               | ordenes_trabajo     | ✅ 1:1
 
 ### Fase 1: Setup SQL (Oracle en APEX)
 
-Ejecutar `database/gesnova_oracle.sql` y después `database/gesnova_api.sql` en APEX. Pasos en [docs/base-de-datos.md](docs/base-de-datos.md) y [docs/api.md](docs/api.md). El script de PostgreSQL sigue en el repo, pero ya no es el camino.
+Ejecutar `database/gesnova_oracle.sql` y después `database/gesnova_api.sql` en APEX. Pasos en [docs/base-de-datos.md](docs/base-de-datos.md) y [docs/api.md](docs/api.md). El esquema PostgreSQL (`database/gesnova_postgres.sql`) está cargado en Neon desde el 15/12/2026 y es el destino.
 
 ### Fase 2: Backend + API (ORDS)
 
@@ -127,9 +127,9 @@ Implementar password hashing, tokens, permisos por rol
 
 ---
 
-## Decisión: Oracle (APEX) con ORDS
+## Decisión: Oracle (APEX) con ORDS (superada el 15/12/2026)
 
-Se eligió Oracle en oracleapex.com (Autonomous Database, con APEX y ORDS), confirmado por Jose el 04/12/2026. PostgreSQL, Supabase y Firebase Data Connect quedaron descartados. Lo que sigue es la comparación previa a la decisión, que se conserva como historia.
+Se eligió Oracle en oracleapex.com (Autonomous Database, con APEX y ORDS), confirmado por Jose el 04/12/2026. PostgreSQL, Supabase y Firebase Data Connect quedaron descartados. **Actualización (15/12/2026):** el backend sale de oracleapex.com (servicio gratuito de evaluación, sin backups y con prohibición de datos de producción). El destino es PostgreSQL en Neon, con `database/gesnova_postgres.sql`, ya cargado. Firebase y Supabase siguen descartados; OCI se evaluó y no se eligió. Lo que sigue es la comparación previa a la decisión, que se conserva como historia.
 
 ### Alternativas evaluadas (historia)
 
@@ -160,6 +160,8 @@ Se eligió Oracle en oracleapex.com (Autonomous Database, con APEX y ORDS), conf
 **Próximo paso:** ejecutar `gesnova_oracle.sql` y `gesnova_api.sql` en APEX, probar la API y después conectar el frontend.
 
 *Actualizado 10/12/2026 (Jose): el front ya consume la API por el proxy `/api/ords/*`. Falta reejecutar `gesnova_api.sql` en APEX y probar el front contra ORDS.*
+
+*Actualizado 15/12/2026: el esquema PostgreSQL está cargado en Neon y verificado por MCP; el front sigue en ORDS y falta la capa de API (ver PENDIENTES.md).*
 
 ¿Comenzamos?
 

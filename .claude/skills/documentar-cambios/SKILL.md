@@ -20,8 +20,9 @@ description: Dónde y cómo se documenta cada tipo de cambio en GESNOVA (README.
 | Resumen para no técnicos | `MEJORAS_RESUMEN.md` |
 | Por qué un archivo es como es | Comentario de cabecera del archivo |
 
-`FIREBASE_DATACONNECT_SETUP.md` y `database/gesnova_postgres.sql` son historia (descartados):
-no se actualizan. No crear archivos de documentación nuevos sin pedido.
+`FIREBASE_DATACONNECT_SETUP.md` es historia (descartado): no se actualiza.
+
+`database/gesnova_postgres.sql` es el **esquema vigente del destino** (PostgreSQL en Neon: proyecto `gesnova`, rama `production`, base `gesnova`, esquema `gesnova`). Ya está cargado y verificado en Neon desde el 15/12/2026. Todo cambio de modelo debe reflejarse ahí, y también en `database/gesnova_oracle.sql` mientras el backend siga en Oracle/ORDS. No crear archivos de documentación nuevos sin pedido.
 
 ## Estilo
 

@@ -1,10 +1,12 @@
-# Pendientes de seguridad
+# Pendientes
 
 Hallazgos de la auditoría de aislamiento del 2026-12-10, dejados para corregir más adelante.
 
 **Estado verificado:** el aislamiento entre empresas está correcto en los 79 endpoints. La empresa sale siempre del token y nunca del cliente. La consulta de referencias cruzadas entre empresas en la base dio 0.
 
 Cambios de esquema: solo con un nuevo `database/migracion_*.sql`, nunca con DROP ni recreando tablas (la base tiene datos reales).
+
+Estos 5 hallazgos se reevaluarán en el backend PostgreSQL en Neon (ver la sección de migración al final).
 
 ## 1. Medio: aleatorio no criptográfico en tokens y claves
 
@@ -76,3 +78,40 @@ Cambios de esquema: solo con un nuevo `database/migracion_*.sql`, nunca con DROP
 - `PKG_API.PROPIO` y `REGISTRAR` leen `g_empresa`/`g_usuario` directamente. Deberían usar `EMPRESA()`/`USUARIO()`, que controlan el nulo.
 - `PKG_USUARIOS.ACTUALIZAR` no anula las claves provisorias pendientes cuando cambia el correo.
 - `database/migracion_2026-12-10_correo.sql:3` dice que `gesnova_oracle.sql` "borra todo". Ya no es así.
+
+## Migración de Oracle (oracleapex.com) a PostgreSQL en Neon
+
+Decidido el 15/12/2026. Sin Firebase ni Firestore en ninguna parte del plan.
+
+- **Por qué:**
+  - oracleapex.com es un servicio gratuito de evaluación: prohíbe datos de producción, borra el workspace a los 60 días sin actividad y no tiene backups. Según el dueño (15/12/2026) todavía no hay datos que migrar; el primer administrador se creará desde `/registro` cuando el backend nuevo esté listo.
+- **Historial:**
+  - Firestore: descartado, el modelo es relacional.
+  - OCI Always Free y Supabase: evaluados, no elegidos.
+  - Firebase SQL Connect / Cloud SQL (proyecto `gesnova-7a332`): descartado. Además, el FortiGate de la red con inspección SSL rompía la conexión por el puerto 3307 ("self-signed certificate in certificate chain", `O=Fortinet`). Los archivos de esa prueba (`firebase.json`, `.firebaserc`, `.firebase/`, `dataconnect/`, skills de Firebase, `.agents/`, `skills-lock.json`) se eliminaron del repo; el borrado queda pendiente de commit.
+  - Destino final: Neon (PostgreSQL), región AWS São Paulo (`aws-sa-east-1`). Proyecto `gesnova` (project_id `billowing-recipe-67021388`), PostgreSQL 18, rama `production` (por defecto), base `gesnova`, dueño `neondb_owner`.
+- **Estado al 15/12/2026:**
+  - `database/gesnova_postgres.sql` completo y validado en PGlite (PostgreSQL 17 local): 19 tablas, 6 vistas, 19 PK, 30 FK, 31 índices y el trigger `trg_ot_fecha_cierre`.
+  - Todo en el esquema `gesnova` (no `public`). Reejecutable, sin `DROP`, `TRUNCATE` ni `DELETE`, sin datos semilla.
+  - **Cargado en Neon (15/12/2026)** y verificado por MCP: 19 tablas, 6 vistas, 19 PK, 30 FK, 31 índices y el trigger `trg_ot_fecha_cierre`; nada en `public`; 0 filas.
+  - Extensión de VS Code "Neon - Serverless Postgres" instalada (SQL Editor, psql, MCP de Neon). El MCP para Claude Code está en `.mcp.json` (solo lectura, ver Cuidados).
+  - Prueba de red del 15/12/2026: TLS a `*.sa-east-1.aws.neon.tech` por 5432 y 443 llega con el certificado real (Let's Encrypt), sin intercepción del FortiGate.
+- **Neon Free (límites a tener en cuenta):**
+  - 100 CU-horas por proyecto al mes, 1 GB por proyecto, se suspende a los 5 min sin uso, sin SLA, 6 h de historia para restaurar.
+  - Plan Launch (pago por uso): 7 días de historia.
+- **Pasos:**
+  1. **Solo si aparecen datos en oracleapex.com** (el 15/12/2026, según el dueño, todavía no hay): exportar los datos reales de oracleapex.com solo leyendo. SQL Workshop → Utilities → Data Workshop → Data Unload de las 19 tablas en CSV con encabezado, más Generate DDL. Guardar en dos lugares fuera del repo y anotar conteos y sumas de control por tabla.
+  2. **Hecho (15/12/2026):** proyecto creado en Neon en `aws-sa-east-1` y `database/gesnova_postgres.sql` cargado.
+     - Preferir el SQL Editor web de la consola de Neon (HTTPS 443) o el SQL Editor de la extensión.
+     - psql o un driver por 5432 pasó la prueba de red, pero si vuelve a fallar con un certificado de Fortinet, usar la consola web.
+  3. **Hecho (15/12/2026, por MCP).** Verificar: 19 tablas, 6 vistas, 31 índices en el esquema `gesnova` y el trigger `trg_ot_fecha_cierre`. El script trae la consulta de comprobación al final.
+  4. **Pendiente** (hoy no hay datos que migrar, según el dueño). Copiar los datos de Oracle: conservar ids, ajustar secuencias con `setval`, comparar conteos y sumas con lo anotado en el paso 1.
+  5. **Pendiente:** portar `database/gesnova_api.sql` de PL/SQL a PL/pgSQL. Es lo que falta para que el front deje de usar ORDS.
+  6. Capa API REST con el mismo contrato de `docs/api.md`. **Pendiente, sin decisión final de hosting:** falta definir dónde corre (el front es estático en GitHub Pages). Se propone Cloudflare Workers con el driver de Neon, sin confirmar. Hay que reemplazar `APEX_MAIL` por un proveedor de correo. Hoy el front sigue en ORDS: `src/lib/api.ts`, el proxy `src/routes/api/ords/$.ts` (`ORDS_URL`) y `VITE_API_BASE` en `.github/workflows/deploy-pages.yml` (apunta a oracleapex.com).
+  7. Backups propios (`pg_dump` periódico) y evaluar el plan Launch según el consumo de CU-horas.
+  - Oracle queda intacto como respaldo hasta terminar y verificar todo.
+- **Cuidados:**
+  - La cadena de conexión de Neon nunca en el repo ni en el chat. `.gitignore` no incluye `.env`: usar `.env.local` (cubierto por `*.local`).
+  - No consultar la base periódicamente para "mantenerla viva": gasta CU-horas.
+  - MCP de Neon: `.mcp.json` (raíz) apunta a `https://mcp.neon.tech/mcp?readonly=true`, solo lectura por OAuth, sin claves en el repo. Cada máquina debe autorizarlo: en Claude Code, `/mcp` → neon → Authenticate, dejando destildado "Allow writes". No se usa `claude mcp add` porque el comando `claude` no está disponible con solo la extensión de VS Code.
+  - El MCP de Neon de VS Code (`%APPDATA%\Code\User\mcp.json`) guarda un token de la cuenta: no copiarlo al repo. Si se usa para IA, activar el modo solo lectura (`neon.mcpServer.readOnlyMode`) salvo al cargar el esquema.

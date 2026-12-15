@@ -28,7 +28,7 @@ npm run lint   # Tiene errores previos de prettier: ver README, sección Estado 
 
 ### Levantarlo contra ORDS
 
-`npm run dev` usa la API real de ORDS: la URL sale de `ORDS_URL` o, si no está definida, de `https://oracleapex.com/ords/gesnova/api`. **No hay ambiente de prueba.** Lo que se crea, edita o borra queda en la base real. Probá con datos que puedas borrar, y no cambies el rol ni suspendas la cuenta que estás usando.
+`npm run dev` usa la API real de ORDS: la URL sale de `ORDS_URL` o, si no está definida, de `https://oracleapex.com/ords/gesnova/api`. **No hay ambiente de prueba.** Lo que se crea, edita o borra queda en la base real. Esto cambia cuando el front se conecte a Neon (ver [PENDIENTES.md](PENDIENTES.md)). Probá con datos que puedas borrar, y no cambies el rol ni suspendas la cuenta que estás usando.
 
 Si `database/gesnova_api.sql` todavía no se reejecutó en APEX, editar antes las 3 constantes de `PKG_CORREO` y reejecutarlo para probar (no borra datos). Con los datos iniciales, la provisoria de `admin` se genera con `BEGIN PKG_AUTH.CLAVE_INICIAL('admin'); END;`. Detalles en [docs/api.md](docs/api.md), sección 7, y en [TESTING_GUIA.md](TESTING_GUIA.md), sección "Login y sesión contra la API".
 
@@ -97,7 +97,7 @@ gesnova/
 | **Tailwind CSS** | 4 | Utility-first CSS |
 | **shadcn/ui** | Latest | Componentes Radix pre-estilizados |
 | **React Hook Form** | 7.71 | Formularios |
-| **Oracle (APEX + ORDS)** | Autonomous Database | Base de datos y API REST (la API está publicada en ORDS, sin prueba en vivo) |
+| **Oracle (APEX + ORDS)** | Autonomous Database | Base de datos y API REST hoy (la API está publicada en ORDS, sin prueba en vivo). Destino: PostgreSQL en Neon, cargado el 15/12/2026 pero sin conectar al front |
 | **Recharts** | 2.15 | Gráficos (lazy-loaded) |
 
 ### Qué es cada cosa

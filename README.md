@@ -4,11 +4,18 @@ Panel de gestión de operaciones para empresas de servicios técnicos: clientes,
 
 ## 📌 Estado actual
 
-Jose, 04/12/2026. Actualizado por Jose, 10/12/2026.
+Jose, 04/12/2026. Actualizado por Jose, 10/12/2026 y 15/12/2026 (estado al 15/12/2026: migración a Neon).
 
 - **Frontend:** consume la API de ORDS a través de un proxy del mismo origen (`src/routes/api/ords/$.ts`, ruta `/api/ords/*`). El cliente está en `src/lib/api.ts` y las consultas en `src/lib/queries.ts`. Se eliminaron `src/data/mock.ts` y `src/lib/store.ts`: ya no hay datos de demostración. La sesión la da el servidor y se guarda en `sessionStorage`, o en `localStorage` con "Mantener la sesión iniciada". Las pestañas la comparten por `BroadcastChannel`. En Pages el front llama a ORDS directo, así que ORDS tiene CORS para ese origen y localhost ([docs/api.md](docs/api.md), sección 9).
-- **Base de datos:** Oracle en Autonomous Database de [oracleapex.com](https://oracleapex.com), con APEX. Es el motor elegido. PostgreSQL, Supabase y Firebase Data Connect quedan descartados. Ver [docs/base-de-datos.md](docs/base-de-datos.md).
-- **Backend (API REST en ORDS):** publicada en ORDS, con el alias `gesnova` y el módulo `gesnova.api` (base `/api/`). Catálogos: OpenAPI en `https://oracleapex.com/ords/gesnova/open-api-catalog/api/` (79 endpoints al reejecutar `gesnova_api.sql`; 77 publicados hasta ahora) y metadatos en `https://oracleapex.com/ords/gesnova/metadata-catalog/` (20 recursos con GET). Ver [docs/api.md](docs/api.md).
+- **Base de datos (15/12/2026):** el backend sale de Oracle + ORDS en [oracleapex.com](https://oracleapex.com). Ese servicio es gratuito de evaluación: prohíbe datos de producción, borra el workspace a los 60 días sin actividad y no tiene backups. El destino es **PostgreSQL en Neon** (proyecto `gesnova`, región AWS São Paulo `aws-sa-east-1`). Descartados: Firestore, Firebase (incluido SQL Connect y Cloud SQL), Supabase y OCI. Firebase además quedó bloqueado porque el FortiGate de la red intercepta TLS en el puerto 3307; Neon funciona desde esa red.
+  - El esquema [database/gesnova_postgres.sql](database/gesnova_postgres.sql) ya está cargado en Neon y verificado por MCP: 19 tablas, 6 vistas, 19 PK, 30 FK, 31 índices y el trigger `trg_ot_fecha_cierre`, todo en el esquema `gesnova`; nada en `public`; 0 filas.
+  - **El front todavía no está conectado a Neon.** `src/lib/api.ts`, el proxy `src/routes/api/ords/$.ts` (`ORDS_URL`) y `VITE_API_BASE` en `.github/workflows/deploy-pages.yml` siguen apuntando a ORDS.
+  - Datos: según el dueño, todavía no hay datos para migrar. El primer administrador se creará desde `/registro` cuando el backend nuevo esté listo.
+  - Plan Free de Neon: 100 CU-horas por mes por proyecto, 1 GB, se suspende a los 5 min sin uso, 6 h de historia y sin SLA. No consultar la base periódicamente para mantenerla despierta: gasta CU-horas.
+  - Ver [docs/base-de-datos.md](docs/base-de-datos.md) y la migración en [PENDIENTES.md](PENDIENTES.md).
+- **MCP de Neon para Claude Code:** `.mcp.json` en la raíz apunta a `https://mcp.neon.tech/mcp?readonly=true` (solo lectura, OAuth, sin claves en el repo). Se replica con el push, pero cada máquina debe autorizarlo: en Claude Code, `/mcp` → neon → Authenticate, dejando destildado "Allow writes". Por eso se usa `.mcp.json` y no `claude mcp add`, que no está disponible si solo se usa la extensión de VS Code.
+- **Cadenas de conexión:** nunca en el repo ni en el chat. Si hacen falta, van en `.env.local` (ignorado por `*.local`); `.env` no está ignorado.
+- **Backend (API REST en ORDS, vigente hasta la migración a Neon):** publicada en ORDS, con el alias `gesnova` y el módulo `gesnova.api` (base `/api/`). Catálogos: OpenAPI en `https://oracleapex.com/ords/gesnova/open-api-catalog/api/` (79 endpoints al reejecutar `gesnova_api.sql`; 77 publicados hasta ahora) y metadatos en `https://oracleapex.com/ords/gesnova/metadata-catalog/` (20 recursos con GET). Ver [docs/api.md](docs/api.md).
 - **Contraseñas por correo (10/12/2026):** ninguna contraseña se muestra en pantalla ni viaja en una respuesta HTTP. Las provisorias llegan por correo con `APEX_MAIL` (paquete `PKG_CORREO`) al crear un usuario, al restablecerlo, al registrar una empresa y en "Olvidé mi contraseña". En el primer ingreso con provisoria, la persona define su contraseña.
 - **Alta de empresas (10/12/2026):** `/registro` y `POST auth/registro` crean una empresa nueva sin contraseña. Quien se registra queda como Administrador y recibe la provisoria por correo; no inicia sesión. Desde Usuarios da de alta a los de su empresa.
 - **Olvidé mi contraseña y Mi perfil (10/12/2026):** `/olvide-clave` y `POST auth/olvide` envían una contraseña temporal de 1 hora; la contraseña actual sigue valiendo hasta que se usa la temporal. `/perfil` ("Mi perfil" en el menú) muestra los datos de la cuenta y el cambio de contraseña.
@@ -20,7 +27,7 @@ Jose, 04/12/2026. Actualizado por Jose, 10/12/2026.
 
 ### Pasos pendientes
 
-Jose, 10/12/2026. Hasta hacer el primero, `/registro` y "Olvidé mi contraseña" no funcionan contra la base real:
+Jose, 10/12/2026. Son pasos del backend Oracle, vigente hasta la migración a Neon (pendientes de la migración en [PENDIENTES.md](PENDIENTES.md)). Hasta hacer el primero, `/registro` y "Olvidé mi contraseña" no funcionan contra la base real:
 
 1. **Editar las 3 constantes de `PKG_CORREO`** en `database/gesnova_api.sql`: `c_workspace`, `c_remitente` y `c_url_sitio`. Con los valores de ejemplo, ningún correo sale y el alta de usuarios, el restablecimiento y el registro responden 503. Cada reejecución vuelve a poner los valores del archivo, así que hay que dejarlas editadas en el archivo local.
 2. **Correr una vez `database/migracion_2026-12-10_correo.sql` y después reejecutar `database/gesnova_api.sql` en APEX.** Ninguno borra datos; sin la migración, `gesnova_api.sql` no compila. La migración termina mostrando `TABLA` = 1, `INDICES` = 3, `COLUMNAS` = 2 y `RESTRICCION` = 1. `DBMS_CRYPTO_DIRECTO` tiene que dar más de 0: si da 0, el login y el registro responden 500. Si `gesnova_api.sql` termina bien, su última consulta muestra 34 objetos válidos, 0 inválidos y 79 endpoints. Hasta hacerlo, `POST /api/ords/auth/registro` y `auth/olvide` responden 404: es este paso pendiente, no un error del front ([docs/api.md](docs/api.md), sección 7).
@@ -39,7 +46,7 @@ npm install
 npm run dev
 ```
 
-La aplicación queda disponible en `http://localhost:8080`.
+La aplicación queda disponible en `http://localhost:8080`. Sigue apuntando a ORDS hasta conectar el front a Neon.
 
 Variable de servidor opcional: `ORDS_URL`, la base de la API que usa el proxy `/api/ords/*`. Si no se define, vale `https://oracleapex.com/ords/gesnova/api`. Se lee solo en el servidor (`src/routes/api/ords/$.ts`) y no llega al navegador. No hay ambiente de prueba: `npm run dev` escribe en la API real, así que probá con datos que puedas borrar.
 
@@ -112,7 +119,7 @@ Seguridad: Garantizada a nivel de BD + API
 - **[MEJORAS_RESUMEN.md](MEJORAS_RESUMEN.md)** — Qué cambió, por qué, impacto (para stakeholders)
 - **[DATABASE_AUDIT.md](DATABASE_AUDIT.md)** — Auditoría schema SQL vs frontend, tablas que faltan (nada), plan de integración
 - **[MULTITENANT_VERIFICACION.md](MULTITENANT_VERIFICACION.md)** — Verificación: Schema es 100% multi-tenant, isolación garantizada a nivel BD
-- **[docs/base-de-datos.md](docs/base-de-datos.md)** — Modelo de datos en Oracle (APEX): tablas, vistas, claves foráneas, instalación
+- **[docs/base-de-datos.md](docs/base-de-datos.md)** — Modelo de datos (Oracle hoy, PostgreSQL en Neon como destino): tablas, vistas, claves foráneas, instalación
 - **[docs/api.md](docs/api.md)** — API REST en ORDS: URL base, login, permisos por rol, endpoints y claves JSON (publicada en ORDS; sin prueba en vivo de punta a punta)
 - **[FIREBASE_DATACONNECT_SETUP.md](FIREBASE_DATACONNECT_SETUP.md)** — **Descartado.** Firebase Data Connect no es el camino de la base; se conserva como historia
 - **[MANUAL_USUARIO.md](MANUAL_USUARIO.md)** — Manual de usuario: primeros pasos, roles, módulos, contraseñas y preguntas frecuentes. Es el mismo contenido de la pantalla Manual de usuario (`/manual`); las notas de implementación están al final
@@ -263,7 +270,7 @@ Más: [PERFORMANCE.md](PERFORMANCE.md)
 | shadcn/ui | Latest | Componentes Radix pre-estilizados |
 | React Hook Form | 7.71 | Formularios |
 | Recharts | 2.15 | Gráficos (lazy-loaded) |
-| Oracle (APEX + ORDS) | Autonomous Database | Base de datos y API REST (API publicada en ORDS; sin prueba en vivo) |
+| Oracle (APEX + ORDS) hoy; PostgreSQL en Neon como destino | Autonomous Database / Neon (`aws-sa-east-1`) | Base de datos y API REST (API publicada en ORDS, sin prueba en vivo; Neon cargado, sin conectar al front) |
 
 ---
 
@@ -273,4 +280,4 @@ Dos salidas de build. `npm run build` genera el worker de Cloudflare en `.output
 
 ---
 
-**Última actualización:** 10/12/2026 (Jose) | [Ver cambios](MEJORAS_RESUMEN.md)
+**Última actualización:** 15/12/2026 (Jose) | [Ver cambios](MEJORAS_RESUMEN.md)
