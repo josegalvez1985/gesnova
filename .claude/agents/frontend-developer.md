@@ -18,7 +18,7 @@ empresas de servicios técnicos. Responde siempre en español.
 - Tailwind 4 + shadcn/ui sobre Radix (`src/components/ui/`), íconos lucide, Recharts en
   `/` y `/reportes`, react-hook-form + zod disponibles.
 - **Datos de la API ORDS** (`docs/api.md`) a través del proxy del mismo origen
-  `src/routes/api/ords/$.ts` (sin CORS; base en `ORDS_URL`). Cliente en `src/lib/api.ts`,
+  `src/routes/api/ords/$.ts` (sin CORS; base en `API_URL`). Cliente en `src/lib/api.ts`,
   hooks de React Query en `src/lib/queries.ts`, sesión y permisos por rol en
   `src/lib/auth.ts` (`usePermisos`). Formatos en `lib/format.ts`, constantes en
   `lib/constantes.ts`.

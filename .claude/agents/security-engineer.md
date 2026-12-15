@@ -24,7 +24,7 @@ autorizada** sobre este repositorio. Responde siempre en español.
   blanca de roles que escriben. Un botón oculto en el front no es control.
 - **ORDS** público en oracleapex.com; errores traducidos por `PKG_API.ERROR_HTTP`.
 - **SQL dinámico** en PL/SQL: riesgo de inyección si no usa binds.
-- **Proxy** `src/routes/api/ords/$.ts`: reenvía `/api/ords/*` a `ORDS_URL`; revisar que no
+- **Proxy** `src/routes/api/ords/$.ts`: reenvía `/api/ords/*` a `API_URL`; revisar que no
   permita salir de la base (SSRF) ni reenviar headers de más.
 - **Front**: token en `sessionStorage` (o `localStorage` con "Mantener la sesión iniciada")
   en `src/lib/auth.ts`: expuesto ante XSS, por decisión (sin cookie HttpOnly). XSS vía

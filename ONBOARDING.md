@@ -28,7 +28,7 @@ npm run lint   # Tiene errores previos de prettier: ver README, sección Estado 
 
 ### Levantarlo contra ORDS
 
-`npm run dev` usa la API real de ORDS: la URL sale de `ORDS_URL` o, si no está definida, de `https://oracleapex.com/ords/gesnova/api`. **No hay ambiente de prueba.** Lo que se crea, edita o borra queda en la base real. Esto cambia cuando el front se conecte a Neon (ver [PENDIENTES.md](PENDIENTES.md)). Probá con datos que puedas borrar, y no cambies el rol ni suspendas la cuenta que estás usando.
+`npm run dev` usa la API real de ORDS: la URL sale de `API_URL` o, si no está definida, de `https://oracleapex.com/ords/gesnova/api`. **No hay ambiente de prueba.** Lo que se crea, edita o borra queda en la base real. Esto cambia cuando el front se conecte a Neon (ver [PENDIENTES.md](PENDIENTES.md)). Probá con datos que puedas borrar, y no cambies el rol ni suspendas la cuenta que estás usando.
 
 Si `database/gesnova_api.sql` todavía no se reejecutó en APEX, editar antes las 3 constantes de `PKG_CORREO` y reejecutarlo para probar (no borra datos). Con los datos iniciales, la provisoria de `admin` se genera con `BEGIN PKG_AUTH.CLAVE_INICIAL('admin'); END;`. Detalles en [docs/api.md](docs/api.md), sección 7, y en [TESTING_GUIA.md](TESTING_GUIA.md), sección "Login y sesión contra la API".
 
@@ -78,7 +78,7 @@ gesnova/
 │   │   ├── format.ts     → Formatos de fechas, montos y estados
 │   │   ├── constantes.ts → Opciones y constantes compartidas, y el correo de soporte (`CORREO_SOPORTE`, `mailtoSoporte`)
 │   │   └── utils.ts
-│   ├── routes/api/ords/$.ts → Proxy del mismo origen hacia ORDS (ORDS_URL)
+│   ├── routes/api/ords/$.ts → Proxy del mismo origen hacia ORDS (API_URL)
 │   └── styles.css        → Tokens de Tailwind
 ├── RESPONSIVE.md         → Guía mobile-first
 ├── ACCESIBILIDAD.md      → Guía WCAG 2.1 AA

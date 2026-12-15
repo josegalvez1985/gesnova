@@ -9,7 +9,7 @@ Jose, 04/12/2026. Actualizado por Jose, 10/12/2026 y 15/12/2026 (estado al 15/12
 - **Frontend:** consume la API de ORDS a través de un proxy del mismo origen (`src/routes/api/ords/$.ts`, ruta `/api/ords/*`). El cliente está en `src/lib/api.ts` y las consultas en `src/lib/queries.ts`. Se eliminaron `src/data/mock.ts` y `src/lib/store.ts`: ya no hay datos de demostración. La sesión la da el servidor y se guarda en `sessionStorage`, o en `localStorage` con "Mantener la sesión iniciada". Las pestañas la comparten por `BroadcastChannel`. En Pages el front llama a ORDS directo, así que ORDS tiene CORS para ese origen y localhost ([docs/api.md](docs/api.md), sección 9).
 - **Base de datos (15/12/2026):** el backend sale de Oracle + ORDS en [oracleapex.com](https://oracleapex.com). Ese servicio es gratuito de evaluación: prohíbe datos de producción, borra el workspace a los 60 días sin actividad y no tiene backups. El destino es **PostgreSQL en Neon** (proyecto `gesnova`, región AWS São Paulo `aws-sa-east-1`). Descartados: Firestore, Firebase (incluido SQL Connect y Cloud SQL), Supabase y OCI. Firebase además quedó bloqueado porque el FortiGate de la red intercepta TLS en el puerto 3307; Neon funciona desde esa red.
   - El esquema [database/gesnova_postgres.sql](database/gesnova_postgres.sql) ya está cargado en Neon y verificado por MCP: 19 tablas, 6 vistas, 19 PK, 30 FK, 31 índices y el trigger `trg_ot_fecha_cierre`, todo en el esquema `gesnova`; nada en `public`; 0 filas.
-  - **El front todavía no está conectado a Neon.** `src/lib/api.ts`, el proxy `src/routes/api/ords/$.ts` (`ORDS_URL`) y `VITE_API_BASE` en `.github/workflows/deploy-pages.yml` siguen apuntando a ORDS.
+  - **El front todavía no está conectado a Neon.** `src/lib/api.ts`, el proxy `src/routes/api/ords/$.ts` (`API_URL`) y `VITE_API_BASE` en `.github/workflows/deploy-pages.yml` siguen apuntando a ORDS.
   - Datos: según el dueño, todavía no hay datos para migrar. El primer administrador se creará desde `/registro` cuando el backend nuevo esté listo.
   - Plan Free de Neon: 100 CU-horas por mes por proyecto, 1 GB, se suspende a los 5 min sin uso, 6 h de historia y sin SLA. No consultar la base periódicamente para mantenerla despierta: gasta CU-horas.
   - Ver [docs/base-de-datos.md](docs/base-de-datos.md) y la migración en [PENDIENTES.md](PENDIENTES.md).
@@ -48,7 +48,7 @@ npm run dev
 
 La aplicación queda disponible en `http://localhost:8080`. Sigue apuntando a ORDS hasta conectar el front a Neon.
 
-Variable de servidor opcional: `ORDS_URL`, la base de la API que usa el proxy `/api/ords/*`. Si no se define, vale `https://oracleapex.com/ords/gesnova/api`. Se lee solo en el servidor (`src/routes/api/ords/$.ts`) y no llega al navegador. No hay ambiente de prueba: `npm run dev` escribe en la API real, así que probá con datos que puedas borrar.
+Variable de servidor opcional: `API_URL`, la base de la API que usa el proxy `/api/ords/*`. Si no se define, vale `https://oracleapex.com/ords/gesnova/api`. Se lee solo en el servidor (`src/routes/api/ords/$.ts`) y no llega al navegador. No hay ambiente de prueba: `npm run dev` escribe en la API real, así que probá con datos que puedas borrar.
 
 Variable de build opcional: `VITE_API_BASE`, la base de ORDS que usa el navegador cuando no hay proxy. Sin definir, vale `/api/ords`. La define el workflow de Pages.
 

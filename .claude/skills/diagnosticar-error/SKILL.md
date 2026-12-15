@@ -10,7 +10,7 @@ Primero ubicar la capa; después corregir. No proponer un arreglo sin evidencia 
 ## 0. ¿De qué capa hablamos?
 
 - **Front → proxy → ORDS**: las pantallas llaman a `/api/ords/*` (`src/lib/api.ts`); la ruta
-  de servidor `src/routes/api/ords/$.ts` reenvía a `ORDS_URL`. La sesión vive en
+  de servidor `src/routes/api/ords/$.ts` reenvía a `API_URL`. La sesión vive en
   `sessionStorage`/`localStorage` (`gesnova:session`, `src/lib/auth.ts`).
 - **Backend**: `database/*.sql` corridos a mano en APEX. ¿Se corrió el script? ¿En qué orden?
   (Solo Jose lo sabe: preguntar.)
@@ -24,7 +24,7 @@ exacto, el status HTTP y, si hay red, la pestaña Red de DevTools.
 
 | Síntoma | Capa probable | Dónde mirar |
 | --- | --- | --- |
-| 502 "No se pudo conectar…" / 504 "tardó demasiado" | Proxy | `src/routes/api/ords/$.ts` no llega a ORDS: `ORDS_URL`, red o ORDS caído |
+| 502 "No se pudo conectar…" / 504 "tardó demasiado" | Proxy | `src/routes/api/ords/$.ts` no llega a ORDS: `API_URL`, red o ORDS caído |
 | 400 "Ruta inválida" | Proxy | La ruta pedida tiene `.`, `..`, `\`, `?` o `#` en un segmento |
 | Todo error llega como 200 con `{"error"}` | ORDS | `OWA_UTIL.STATUS_LINE` no fija el status (pendiente de confirmar en vivo) |
 | Pantalla en blanco / "Not found" en una ruta nueva | Router | `routeTree.gen.ts` sin regenerar: correr `npm run dev` o `npm run build` |

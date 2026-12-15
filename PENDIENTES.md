@@ -107,7 +107,7 @@ Decidido el 15/12/2026. Sin Firebase ni Firestore en ninguna parte del plan.
   3. **Hecho (15/12/2026, por MCP).** Verificar: 19 tablas, 6 vistas, 31 índices en el esquema `gesnova` y el trigger `trg_ot_fecha_cierre`. El script trae la consulta de comprobación al final.
   4. **Pendiente** (hoy no hay datos que migrar, según el dueño). Copiar los datos de Oracle: conservar ids, ajustar secuencias con `setval`, comparar conteos y sumas con lo anotado en el paso 1.
   5. **Pendiente:** portar `database/gesnova_api.sql` de PL/SQL a PL/pgSQL. Es lo que falta para que el front deje de usar ORDS.
-  6. Capa API REST con el mismo contrato de `docs/api.md`. **Pendiente, sin decisión final de hosting:** falta definir dónde corre (el front es estático en GitHub Pages). Se propone Cloudflare Workers con el driver de Neon, sin confirmar. Hay que reemplazar `APEX_MAIL` por un proveedor de correo. Hoy el front sigue en ORDS: `src/lib/api.ts`, el proxy `src/routes/api/ords/$.ts` (`ORDS_URL`) y `VITE_API_BASE` en `.github/workflows/deploy-pages.yml` (apunta a oracleapex.com).
+  6. Capa API REST con el mismo contrato de `docs/api.md`. **Pendiente, sin decisión final de hosting:** falta definir dónde corre (el front es estático en GitHub Pages). Se propone Cloudflare Workers con el driver de Neon, sin confirmar. Hay que reemplazar `APEX_MAIL` por un proveedor de correo. Hoy el front sigue en ORDS: `src/lib/api.ts`, el proxy `src/routes/api/ords/$.ts` (`API_URL`) y `VITE_API_BASE` en `.github/workflows/deploy-pages.yml` (apunta a oracleapex.com).
   7. Backups propios (`pg_dump` periódico) y evaluar el plan Launch según el consumo de CU-horas.
   - Oracle queda intacto como respaldo hasta terminar y verificar todo.
 - **Cuidados:**

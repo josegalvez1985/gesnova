@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2, MailCheck } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { getSession } from "@/lib/auth";
 import { useRegistro } from "@/lib/queries";
@@ -45,7 +45,9 @@ type Campo =
   | "zona_horaria"
   | "nombre"
   | "username"
-  | "email";
+  | "email"
+  | "clave"
+  | "confirmar";
 type Errores = Partial<Record<Campo, string>>;
 const ORDEN: Campo[] = [
   "empresa",
@@ -55,6 +57,8 @@ const ORDEN: Campo[] = [
   "nombre",
   "username",
   "email",
+  "clave",
+  "confirmar",
 ];
 
 function validar(v: Record<Campo, string>): Errores {
@@ -76,6 +80,13 @@ function validar(v: Record<Campo, string>): Errores {
   else if (mail.length > 150) e.email = "El correo no puede pasar de 150 caracteres.";
   else if (!/^[^\s@]+@[^\s@]+$/.test(mail))
     e.email = "Ingresá un correo válido (hasta 150 caracteres).";
+  if (!v.clave) e.clave = "Ingresá una contraseña.";
+  else if (v.clave.length < 8 || v.clave.length > 100)
+    e.clave = "La contraseña debe tener entre 8 y 100 caracteres.";
+  else if (!/[A-Za-z]/.test(v.clave) || !/\d/.test(v.clave))
+    e.clave = "La contraseña debe tener letras y números.";
+  if (!v.confirmar) e.confirmar = "Confirmá tu contraseña.";
+  else if (v.confirmar !== v.clave) e.confirmar = "Las contraseñas no coinciden.";
   return e;
 }
 
@@ -99,6 +110,8 @@ function RegistroPage() {
     nombre: "",
     username: "",
     email: "",
+    clave: "",
+    confirmar: "",
   });
   const [enviado, setEnviado] = useState<string | null>(null);
   const [errs, setErrs] = useState<Errores>({});
@@ -136,6 +149,7 @@ function RegistroPage() {
         nombre: v.nombre.trim(),
         username: v.username.trim(),
         email: v.email.trim(),
+        clave: v.clave,
       },
       {
         onSuccess: (r) => setEnviado(r?.email || v.email.trim()),
@@ -243,14 +257,14 @@ function RegistroPage() {
         {enviado ? (
           <div className="w-full max-w-md space-y-6 py-4" role="status">
             <div className="grid size-12 place-items-center rounded-full bg-success/15 text-success">
-              <MailCheck aria-hidden="true" className="size-6" />
+              <CheckCircle2 aria-hidden="true" className="size-6" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold">Revisá tu correo</h2>
+              <h2 className="text-2xl font-bold">Tu cuenta quedó creada</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Te enviamos una contraseña provisoria a <strong className="break-all text-foreground">{enviado}</strong>.
-                Revisá tu correo (y la carpeta de no deseado) e ingresá con tu usuario o correo y esa
-                contraseña. Te vamos a pedir que definas una nueva.
+                Ya podés iniciar sesión con tu usuario o correo y la contraseña que elegiste. La
+                cuenta se creó para <strong className="break-all text-foreground">{enviado}</strong>
+                .
               </p>
             </div>
             <Link
@@ -261,84 +275,94 @@ function RegistroPage() {
             </Link>
           </div>
         ) : (
-        <form
-          onSubmit={submit}
-          noValidate
-          className="w-full max-w-md space-y-6 py-4"
-          aria-busy={registro.isPending}
-        >
-          <div>
-            <h2 className="text-2xl font-bold">Registrá tu empresa</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Creá tu empresa y tu cuenta de administrador. Los campos con * son obligatorios.
-            </p>
-          </div>
-
-          <fieldset className="space-y-4">
-            <legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Tu empresa
-            </legend>
-            {texto("empresa", "Nombre comercial", {
-              req: true,
-              auto: "organization",
-              max: 150,
-              ph: "Servicios Técnicos S.A.",
-            })}
-            {texto("ruc", "RUC", { auto: "off", max: 30, ph: "80012345-6" })}
-            <div className="grid gap-4 sm:grid-cols-2">
-              {select("moneda", "Moneda", MONEDAS)}
-              {select("zona_horaria", "Zona horaria", ZONAS)}
-            </div>
-          </fieldset>
-
-          <fieldset className="space-y-4">
-            <legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-              Tu cuenta de administrador
-            </legend>
-            {texto("nombre", "Nombre completo", { req: true, auto: "name", max: 150 })}
-            {texto("username", "Nombre de usuario", {
-              req: true,
-              auto: "username",
-              max: 50,
-              hint: "De 3 a 50 caracteres, sin espacios ni @.",
-            })}
-            {texto("email", "Correo", {
-              req: true,
-              auto: "email",
-              max: 150,
-              type: "email",
-              ph: "vos@empresa.com",
-            })}
-            <p className="text-xs text-muted-foreground">
-              No elegís contraseña ahora: te enviamos una provisoria a tu correo.
-            </p>
-          </fieldset>
-
-          {general && (
-            <p
-              role="alert"
-              className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            >
-              {general}
-            </p>
-          )}
-          <button
-            disabled={registro.isPending}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70 pointer-coarse:min-h-11"
+          <form
+            onSubmit={submit}
+            noValidate
+            className="w-full max-w-md space-y-6 py-4"
+            aria-busy={registro.isPending}
           >
-            {registro.isPending && <Loader2 className="size-4 animate-spin" />}
-            {registro.isPending ? "Registrando…" : "Registrar empresa"}
-          </button>
-          <p className="text-center text-sm text-muted-foreground">
-            ¿Ya tenés cuenta?{" "}
-            <Link
-              to="/login"
-              className="inline-flex min-h-9 items-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11"
+            <div>
+              <h2 className="text-2xl font-bold">Registrá tu empresa</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Creá tu empresa y tu cuenta de administrador. Los campos con * son obligatorios.
+              </p>
+            </div>
+
+            <fieldset className="space-y-4">
+              <legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Tu empresa
+              </legend>
+              {texto("empresa", "Nombre comercial", {
+                req: true,
+                auto: "organization",
+                max: 150,
+                ph: "Servicios Técnicos S.A.",
+              })}
+              {texto("ruc", "RUC", { auto: "off", max: 30, ph: "80012345-6" })}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {select("moneda", "Moneda", MONEDAS)}
+                {select("zona_horaria", "Zona horaria", ZONAS)}
+              </div>
+            </fieldset>
+
+            <fieldset className="space-y-4">
+              <legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                Tu cuenta de administrador
+              </legend>
+              {texto("nombre", "Nombre completo", { req: true, auto: "name", max: 150 })}
+              {texto("username", "Nombre de usuario", {
+                req: true,
+                auto: "username",
+                max: 50,
+                hint: "De 3 a 50 caracteres, sin espacios ni @.",
+              })}
+              {texto("email", "Correo", {
+                req: true,
+                auto: "email",
+                max: 150,
+                type: "email",
+                ph: "vos@empresa.com",
+              })}
+              {texto("clave", "Contraseña", {
+                req: true,
+                auto: "new-password",
+                max: 100,
+                type: "password",
+                hint: "De 8 a 100 caracteres, con letras y números.",
+              })}
+              {texto("confirmar", "Confirmar contraseña", {
+                req: true,
+                auto: "new-password",
+                max: 100,
+                type: "password",
+              })}
+            </fieldset>
+
+            {general && (
+              <p
+                role="alert"
+                className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {general}
+              </p>
+            )}
+            <button
+              disabled={registro.isPending}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-70 pointer-coarse:min-h-11"
             >
-              Iniciá sesión
-            </Link>
-          </p>
-        </form>
+              {registro.isPending && <Loader2 className="size-4 animate-spin" />}
+              {registro.isPending ? "Registrando…" : "Registrar empresa"}
+            </button>
+            <p className="text-center text-sm text-muted-foreground">
+              ¿Ya tenés cuenta?{" "}
+              <Link
+                to="/login"
+                className="inline-flex min-h-9 items-center rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11"
+              >
+                Iniciá sesión
+              </Link>
+            </p>
+          </form>
         )}
       </div>
     </div>

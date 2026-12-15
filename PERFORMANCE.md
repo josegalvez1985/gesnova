@@ -152,7 +152,7 @@ npm run build
 
 ### C. React Query (en uso)
 
-React Query ya está en uso desde el 10/12/2026: todos los datos vienen de la API, no de mock. Las llamadas salen por el proxy del mismo origen [`src/routes/api/ords/$.ts`](src/routes/api/ords/$.ts) (variable `ORDS_URL`), con el cliente [`src/lib/api.ts`](src/lib/api.ts). Los hooks están en [`src/lib/queries.ts`](src/lib/queries.ts): `useLista`, `useDetalle`, `useConsulta`, `useCrud`, `useOpciones`, `useLogin`, `useCambiarClave`, `useLogout` y `usePerfil`.
+React Query ya está en uso desde el 10/12/2026: todos los datos vienen de la API, no de mock. Las llamadas salen por el proxy del mismo origen [`src/routes/api/ords/$.ts`](src/routes/api/ords/$.ts) (variable `API_URL`), con el cliente [`src/lib/api.ts`](src/lib/api.ts). Los hooks están en [`src/lib/queries.ts`](src/lib/queries.ts): `useLista`, `useDetalle`, `useConsulta`, `useCrud`, `useOpciones`, `useLogin`, `useCambiarClave`, `useLogout` y `usePerfil`.
 
 Antes, `src/data/mock.ts` y `src/lib/store.ts` (`useCollection`, con localStorage) daban los datos, y React Query se importaba sin usarse. Ambos archivos se eliminaron.
 

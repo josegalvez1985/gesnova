@@ -43,7 +43,7 @@ Nunca copiar un secreto a un informe.
 - [ ] Sin `dangerouslySetInnerHTML` con datos.
 - [ ] Sin datos sensibles en logs, URLs ni en el storage del navegador más allá del token de
       sesión (`src/lib/auth.ts`: `sessionStorage`, o `localStorage` con "Mantener la sesión").
-- [ ] Proxy `src/routes/api/ords/$.ts`: sigue rechazando rutas que salgan de `ORDS_URL`
+- [ ] Proxy `src/routes/api/ords/$.ts`: sigue rechazando rutas que salgan de `API_URL`
       (`.`, `..`, `\`, `?`, `#`), no sigue redirecciones y solo reenvía `X-Gesnova-Token` y
       `Content-Type`.
 - [ ] Links externos con `rel="noopener noreferrer"`.
