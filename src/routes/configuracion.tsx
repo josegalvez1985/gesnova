@@ -4,14 +4,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 import { PageHeader, Panel } from "@/components/app/PageHeader";
-import { EnviarSugerencia } from "@/components/app/EnviarSugerencia";
+import { abrirReporte, TIPOS_REPORTE, type TipoReporte } from "@/components/app/EnviarSugerencia";
+import { CambiarClave } from "@/components/app/CambiarClave";
 import { BRAND } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
-import { validarSesion } from "@/lib/auth";
+import { useSession, validarSesion } from "@/lib/auth";
 import { mensajeError, useEmpresa, type Empresa } from "@/lib/queries";
 import { seo } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -61,6 +62,10 @@ function ConfigPage() {
 
 function ConfigForm({ empresa }: { empresa: Empresa }) {
   const qc = useQueryClient();
+  const sesion = useSession();
+  // PATCH /empresa solo lo permite el backend al Administrador (los demás reciben 403).
+  const puedeEditar = sesion?.rol === "Administrador";
+  const [tipo, setTipo] = useState<TipoReporte>("Error");
   const [form, setForm] = useState<Form>(() => aForm(empresa));
   const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -111,6 +116,8 @@ function ConfigForm({ empresa }: { empresa: Empresa }) {
     <div>
       <PageHeader title="Configuración" description="Datos de tu empresa y preferencias del sistema." />
       <form onSubmit={submit} noValidate className="grid max-w-4xl gap-4 lg:grid-cols-2">
+        {!puedeEditar && sesion && <p className="rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground lg:col-span-2">Solo un Administrador puede cambiar los datos de la empresa. Acá los ves en modo lectura.</p>}
+        <fieldset disabled={!puedeEditar} className="contents">
         <Panel title="Datos de la empresa">
           <div className="space-y-4 p-5">
             <Field k="nombre_comercial" label="Nombre comercial" required error={err("nombre_comercial")}><Input {...props("nombre_comercial")} className={cn("pointer-coarse:min-h-11")} /></Field>
@@ -137,17 +144,29 @@ function ConfigForm({ empresa }: { empresa: Empresa }) {
             </Field>
           </div>
         </Panel>
-        <div className="space-y-3 lg:col-span-2">
-          {formError && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{formError}</p>}
-          <Button type="submit" disabled={guardar.isPending}>{guardar.isPending ? "Guardando…" : "Guardar cambios"}</Button>
-        </div>
+        </fieldset>
+        {puedeEditar && (
+          <div className="space-y-3 lg:col-span-2">
+            {formError && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{formError}</p>}
+            <Button type="submit" disabled={guardar.isPending}>{guardar.isPending ? "Guardando…" : "Guardar cambios"}</Button>
+          </div>
+        )}
       </form>
       <div className="mt-4 max-w-4xl">
-        <Panel title="Sugerencias y errores">
-          <div className="space-y-2 p-5 text-sm">
-            <p className="text-muted-foreground">¿Encontraste un error o tenés una idea para mejorar {BRAND.name}? Escribinos: se abre tu programa de correo con el mensaje listo.</p>
-            <EnviarSugerencia />
-            <p className="text-xs text-muted-foreground">Si no se abre, escribí a <span className="select-all font-medium text-foreground">{BRAND.contacto}</span>.</p>
+        <Panel title="Cambiar mi contraseña"><CambiarClave /></Panel>
+      </div>
+      <div className="mt-4 max-w-4xl">
+        <Panel title="Soporte">
+          <div className="space-y-3 p-5 text-sm">
+            <p className="text-muted-foreground">¿Encontraste un error o tenés una idea para mejorar {BRAND.name}? Elegí el tipo y escribinos.</p>
+            <div className="space-y-1.5 sm:max-w-xs">
+              <Label htmlFor="reporte-tipo">Tipo de mensaje</Label>
+              <select id="reporte-tipo" className={sel} value={tipo} onChange={(e) => setTipo(e.target.value as TipoReporte)}>
+                {TIPOS_REPORTE.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <Button type="button" variant="outline" onClick={() => abrirReporte(tipo, sesion)}>Reportar por correo</Button>
+            <p className="text-xs text-muted-foreground">Se abrirá tu aplicación de correo. Si no se abre, escribí a <span className="select-all font-medium text-foreground">{BRAND.contacto}</span>.</p>
           </div>
         </Panel>
       </div>
