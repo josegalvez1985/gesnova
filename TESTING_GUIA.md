@@ -19,7 +19,7 @@ Página: Clientes (o cualquier CrudPage)
     → No debe haber scroll horizontal
     → Botón "Acciones" visible en cada tarjeta
 
-[ ] ¿Buscador entra sin truncarse?
+[ ] ¿Header entra sin truncarse? (menú, tema, usuario)
     → No debe haber scroll horizontal en header
 
 [ ] ¿Botones tienen touch target ≥44px?
@@ -44,7 +44,7 @@ Página: Clientes (o cualquier CrudPage)
     → Si es tabla: ¿sin scroll horizontal?
 
 [ ] ¿Header está bien alineado?
-    → Logo, buscador, botones alineados horizontalmente
+    → Menú, tema y usuario alineados horizontalmente
 
 [ ] ¿Sidebar visible?
     → lg:flex en Tailwind → sidebar debe aparecer en 1024px
@@ -202,6 +202,25 @@ Con `npm run dev` y el backend corriendo en `http://localhost:3000/api` (o contr
 - [ ] **Configuración:** guardar cambios; el monto se muestra en la moneda nueva.
 - [ ] **Errores de red:** apagar la API (o usar DevTools → Offline): las pantallas muestran el error
       y **Reintentar**.
+
+### Códigos y números automáticos (prueba manual)
+
+Requiere la tabla `gesnova.contadores` en Neon (sin ella, las altas dan 500).
+
+- [ ] Alta de producto y de equipo: el formulario no pide "Código"; el aviso dice "(código N)" y la
+      lista lo muestra. El body del `POST` no trae `codigo` (DevTools → Network).
+- [ ] Alta de orden: aparece `<prefijo>-<n>` y `n` sube de a uno.
+- [ ] Editar producto y equipo: el `PATCH` no envía `codigo` y responde 200.
+- [ ] Borrar el último registro: el alta siguiente no reutiliza su código.
+- [ ] Otra empresa tiene su propia numeración.
+- [ ] La búsqueda por código en Inventario y Equipos funciona, y el selector de equipos en
+      Mantenimiento muestra "nombre · código".
+
+### Sugerencias y errores (prueba manual)
+
+- [ ] En el login y en Configuración, **Enviar sugerencia o reportar un error** abre el programa de
+      correo con destinatario, asunto y un cuerpo con usuario, empresa (si hay sesión), pantalla y
+      navegador.
 
 ### Instalación y PWA (prueba manual)
 

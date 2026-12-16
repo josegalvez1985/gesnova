@@ -103,8 +103,9 @@ Catálogo de servicios: nombre, descripción, categoría, duración estimada, pr
 
 ### Órdenes de trabajo
 
-Cada orden tiene un **número automático** (N°), con el prefijo que definiste en Configuración.
-Vos no lo cargás.
+Cada orden tiene un **número automático** (N°), con el prefijo que definiste en Configuración
+(por ejemplo OT-2476). Vos no lo cargás. Al crearla, el aviso te muestra el número asignado. Si
+borrás una orden, su número no se vuelve a usar.
 
 Campos: cliente (obligatorio), técnico asignado (puede quedar sin asignar), descripción del trabajo
 (obligatoria), fecha de apertura, fecha prevista, prioridad (Baja, Media, Alta o Urgente; por
@@ -132,8 +133,12 @@ Importante: marcar un plan como **Realizado** no calcula la próxima fecha. Por 
 
 ### Equipos
 
-Código, nombre del equipo, categoría (obligatoria), cliente (obligatorio), marca, modelo, número de
-serie y estado (Operativo, En mantenimiento o Fuera de servicio).
+Nombre del equipo (obligatorio), categoría (obligatoria), cliente (obligatorio), marca, modelo,
+número de serie y estado (Operativo, En mantenimiento o Fuera de servicio).
+
+El **código** lo asigna GESNOVA al crear el equipo (1, 2, 3…) y se ve en la lista. Vos no lo
+cargás ni lo podés cambiar. Cada empresa tiene su propia numeración, y si borrás un equipo su
+código no se vuelve a usar.
 
 ### Productos
 
@@ -141,8 +146,11 @@ Esta pantalla todavía está en construcción. Los productos y su stock se carga
 
 ### Inventario
 
-Código, descripción, categoría (Repuestos, Insumos o Herramientas), stock actual, stock mínimo y
-precio unitario.
+Descripción (obligatoria), categoría (Repuestos, Insumos o Herramientas), stock actual
+(obligatorio), stock mínimo y precio unitario (obligatorio).
+
+El **código** de cada producto lo asigna GESNOVA al crearlo (1, 2, 3…), igual que en Equipos. Lo
+ves en la lista y podés buscar por él.
 
 Cuando el stock actual es igual o menor que el mínimo, la fila muestra el aviso **Stock bajo** con un
 triángulo de alerta. Si no, dice **OK**.
@@ -215,6 +223,10 @@ Es la configuración de **tu empresa**.
     guarda, pero hoy GESNOVA no envía avisos.
 
 Tocá **Guardar cambios**. Solo se envían los datos que modificaste.
+
+**Sugerencias y errores:** al pie de Configuración, y también en la pantalla de inicio de sesión,
+está **Enviar sugerencia o reportar un error**. Abre tu programa de correo con un mensaje listo
+para completar. Si no se abre, escribí a jose.jgalvez@gmail.com.
 
 ### Usuarios y permisos
 

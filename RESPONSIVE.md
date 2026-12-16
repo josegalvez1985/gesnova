@@ -101,7 +101,7 @@ px-4 md:px-6 lg:px-8
 p-4 md:p-6 lg:p-8
 ```
 
-Garantiza que el logo, el buscador y el título de la página quedan alineados verticalmente.
+Garantiza que el header (menú, tema, usuario) y el título de la página quedan alineados.
 
 ### 5. Filtros y búsqueda responsive
 

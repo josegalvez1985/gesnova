@@ -4,6 +4,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 import { PageHeader, Panel } from "@/components/app/PageHeader";
+import { EnviarSugerencia } from "@/components/app/EnviarSugerencia";
+import { BRAND } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -140,6 +142,15 @@ function ConfigForm({ empresa }: { empresa: Empresa }) {
           <Button type="submit" disabled={guardar.isPending}>{guardar.isPending ? "Guardando…" : "Guardar cambios"}</Button>
         </div>
       </form>
+      <div className="mt-4 max-w-4xl">
+        <Panel title="Sugerencias y errores">
+          <div className="space-y-2 p-5 text-sm">
+            <p className="text-muted-foreground">¿Encontraste un error o tenés una idea para mejorar {BRAND.name}? Escribinos: se abre tu programa de correo con el mensaje listo.</p>
+            <EnviarSugerencia />
+            <p className="text-xs text-muted-foreground">Si no se abre, escribí a <span className="select-all font-medium text-foreground">{BRAND.contacto}</span>.</p>
+          </div>
+        </Panel>
+      </div>
     </div>
   );
 }

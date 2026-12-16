@@ -5,6 +5,13 @@ Panel de gestión de operaciones para empresas de servicios técnicos: clientes,
 > Estado (16/12/2026): la app ya no es una demo. Los datos vienen de la API REST del backend
 > NestJS (repo `gesnova-nestjs-rest`, PostgreSQL en Neon). Detalle en [CLAUDE.md](CLAUDE.md).
 
+**Funcionalidades:** login y registro de empresa, ABM de clientes, técnicos, servicios, órdenes de
+trabajo (número automático por empresa), equipos e inventario (código automático por empresa),
+mantenimientos, actividades, sucursales y configuración de la empresa; dashboard, calendario y
+reportes; instalación como app (PWA); y "Enviar sugerencia o reportar un error" (correo a
+`BRAND.contacto`, en `src/lib/brand.ts`) en el login y en Configuración. Uso paso a paso en
+[MANUAL_USUARIO.md](MANUAL_USUARIO.md).
+
 ## 🚀 Inicio rápido
 
 Requiere Node.js. La versión mínima no está fijada en `package.json`; el workflow de despliegue usa Node 22.
@@ -221,6 +228,8 @@ Más: [PERFORMANCE.md](PERFORMANCE.md)
 | "¿Cómo optimizo performance?" | [PERFORMANCE.md](PERFORMANCE.md) |
 | "¿Antes de PR qué reviso?" | [TESTING_GUIA.md](TESTING_GUIA.md) checklist |
 | "¿Código ejemplo?" | [ONBOARDING.md](ONBOARDING.md) sección "Patrones comunes" |
+| "¿Cómo se usa la app?" | [MANUAL_USUARIO.md](MANUAL_USUARIO.md) |
+| "¿Sugerencias o errores?" | Botón "Enviar sugerencia o reportar un error" (login y Configuración) |
 
 ---
 

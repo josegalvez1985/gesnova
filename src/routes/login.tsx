@@ -9,6 +9,7 @@ import { AuthLayout, authInput } from "@/components/app/AuthLayout";
 import { ApiError, borrarMotivo, leerSesion, motivoCierre } from "@/lib/api";
 import { login } from "@/lib/auth";
 import { useInstalarApp } from "@/components/app/InstalarApp";
+import { EnlaceReporte } from "@/components/app/EnviarSugerencia";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (s: Record<string, unknown>): { usuario?: string } =>
@@ -114,6 +115,7 @@ function LoginPage() {
           ¿Tu empresa todavía no usa GESNOVA?{" "}
           <Link to="/registro" className="rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Registrala</Link>
         </p>
+        <div className="text-center"><EnlaceReporte tipo="Mensaje">Reportar un problema o sugerencia</EnlaceReporte></div>
       </form>
       {pwa.dialogo}
     </AuthLayout>
