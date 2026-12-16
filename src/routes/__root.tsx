@@ -15,6 +15,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { useSession, validarSesion } from "@/lib/auth";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
+import { registrarServiceWorker } from "@/lib/pwa";
 
 function NotFoundComponent() {
   return (
@@ -80,6 +81,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "GESNOVA — Gestión de operaciones y servicios" },
       { name: "description", content: "Plataforma SaaS para gestionar clientes, órdenes de trabajo, mantenimientos, equipos y técnicos." },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "GESNOVA" },
     ],
     links: [
       {
@@ -87,6 +91,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: `${import.meta.env.BASE_URL}favicon.ico`, type: "image/x-icon" },
+      { rel: "manifest", href: `${import.meta.env.BASE_URL}manifest.webmanifest` },
+      { rel: "apple-touch-icon", href: `${import.meta.env.BASE_URL}apple-touch-icon.png` },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" },
@@ -103,7 +109,9 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="es" suppressHydrationWarning>
       <head>
         <HeadContent />
-        <script dangerouslySetInnerHTML={{ __html: `try{Object.keys(localStorage).forEach(function(k){if(k.indexOf("nexora:")===0){localStorage.setItem("gesnova:"+k.slice(7),localStorage.getItem(k));localStorage.removeItem(k)}});if(localStorage.getItem("gesnova:theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}` }} />
+        <meta name="theme-color" content="#2f6fe4" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#0e1320" media="(prefers-color-scheme: dark)" />
+        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("gesnova:theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}` }} />
       </head>
       <body>
         {children}
@@ -115,6 +123,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => { registrarServiceWorker(); }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

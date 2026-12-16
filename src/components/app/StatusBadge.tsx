@@ -9,7 +9,7 @@ const tones: Record<string, string> = {
   muted: "bg-muted text-muted-foreground ring-border",
 };
 const map: Record<string, keyof typeof tones> = {
-  Activo: "success", Activa: "success", Completada: "success", Realizado: "success", Operativo: "success", Disponible: "success", "En stock": "success",
+  Activo: "success", Activa: "success", Completada: "success", Realizado: "success", Operativo: "success", Disponible: "success", "En stock": "success", OK: "success",
   "En progreso": "primary", "En curso": "primary", Programado: "primary", "En campo": "primary", Media: "primary",
   "En espera": "warning", Pendiente: "warning", Alta: "warning", "Stock bajo": "warning", "En mantenimiento": "warning", Licencia: "warning", "En apertura": "warning",
   Cancelada: "danger", Vencido: "danger", Urgente: "danger", "Sin stock": "danger", "Fuera de servicio": "danger", Suspendido: "danger",

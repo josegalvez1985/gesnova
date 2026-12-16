@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Loader2, MonitorDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { AuthLayout, authInput } from "@/components/app/AuthLayout";
 import { ApiError, borrarMotivo, leerSesion, motivoCierre } from "@/lib/api";
 import { login } from "@/lib/auth";
+import { useInstalarApp } from "@/components/app/InstalarApp";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (s: Record<string, unknown>): { usuario?: string } =>
@@ -37,6 +38,7 @@ function LoginPage() {
   const [errs, setErrs] = useState<Errores>({});
   const [err, setErr] = useState<string | null>(() => motivoCierre());
   const [loading, setLoading] = useState(false);
+  const pwa = useInstalarApp();
 
   useEffect(() => { if (leerSesion()) navigate({ to: "/" }); }, [navigate]);
   useEffect(() => { borrarMotivo(); }, []);
@@ -103,11 +105,17 @@ function LoginPage() {
           {loading && <Loader2 className="size-4 animate-spin" />}Ingresar
         </Button>
 
+        {pwa.visible && (
+          <Button type="button" variant="ghost" onClick={() => void pwa.onInstalar()} className="w-full pointer-coarse:min-h-11">
+            <MonitorDown className="size-4" />Instalar app
+          </Button>
+        )}
         <p className="text-center text-sm text-muted-foreground">
           ¿Tu empresa todavía no usa GESNOVA?{" "}
           <Link to="/registro" className="rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Registrala</Link>
         </p>
       </form>
+      {pwa.dialogo}
     </AuthLayout>
   );
 }

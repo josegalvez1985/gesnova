@@ -1,17 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CrudPage } from "@/components/app/CrudPage";
-import { servicios } from "@/data/mock";
-import { money } from "@/lib/store";
+import { useMoney } from "@/lib/queries";
 import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/servicios")({
   head: () => seo("Servicios", "Catálogo de servicios en GESNOVA."),
-  component: () => (
+  component: ServiciosPage,
+});
+
+function ServiciosPage() {
+  const money = useMoney();
+  return (
     <CrudPage
-      storeKey="servicios" seed={servicios} title="Servicios" entity="servicio"
+      ruta="/servicios" title="Servicios" entity="servicio"
       description="Catálogo de servicios ofrecidos, con precios y duración estimada."
       searchKeys={["nombre", "descripcion", "categoria"]}
-      filterKey="categoria" filterOptions={["Climatización", "Electricidad", "Redes", "Refrigeración", "Plomería", "Ascensores", "Consultoría"]}
+      filterKey="categoria"
       columns={[
         { key: "nombre", label: "Servicio", className: "font-medium" },
         { key: "categoria", label: "Categoría", badge: true },
@@ -21,12 +25,12 @@ export const Route = createFileRoute("/servicios")({
       ]}
       fields={[
         { key: "nombre", label: "Nombre del servicio", required: true, full: true },
-        { key: "descripcion", label: "Descripción", type: "textarea" },
-        { key: "categoria", label: "Categoría", type: "select", options: ["Climatización", "Electricidad", "Redes", "Refrigeración", "Plomería", "Ascensores", "Consultoría"] },
-        { key: "duracion", label: "Duración estimada" },
+        { key: "descripcion", label: "Descripción", type: "textarea", nullable: true },
+        { key: "categoria_id", label: "Categoría", type: "select", required: true, optionsFrom: { ruta: "/categorias", label: "nombre" } },
+        { key: "duracion", label: "Duración estimada", nullable: true },
         { key: "precio", label: "Precio", type: "number", required: true },
         { key: "estado", label: "Estado", type: "select", options: ["Activo", "Inactivo"] },
       ]}
     />
-  ),
-});
+  );
+}

@@ -22,7 +22,7 @@ export interface Usuario {
   nombre: string;
   username: string;
   email: string;
-  rol: string;
+  rol: string | null;
   empresa_id: number; // solo lectura: nunca enviarlo al backend
   empresa: string;
   cambiar_clave: boolean;
@@ -128,10 +128,14 @@ export async function api<T>(ruta: string, opciones: { method?: string; body?: u
 
   if (res.ok) return data as T;
 
-  const cuerpo = (data ?? {}) as { error?: unknown; statusCode?: unknown };
-  const usable = [400, 401, 409].includes(res.status) && typeof cuerpo.error === "string" && cuerpo.statusCode === undefined;
-  const mensaje = usable ? (cuerpo.error as string) : "Ocurrió un error, intentá de nuevo";
+  // Contrato: todos los errores traen { error: string } en español, en cualquier status.
+  const cuerpo = (data ?? {}) as { error?: unknown };
+  const mensaje = typeof cuerpo.error === "string" && cuerpo.error ? cuerpo.error : "Ocurrió un error, intentá de nuevo";
 
-  if (res.status === 401 && !RUTAS_PUBLICAS.includes(ruta)) limpiarSesion(mensaje);
+  // Solo 401 invalida la sesión. 403 (sin permiso) no la cierra: la pantalla muestra el mensaje.
+  if (res.status === 401) {
+    if (ruta === "/auth/logout") limpiarSesion();
+    else if (!RUTAS_PUBLICAS.includes(ruta)) limpiarSesion(mensaje);
+  }
   throw new ApiError(res.status, mensaje);
 }

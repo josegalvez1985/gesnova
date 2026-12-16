@@ -1,0 +1,16 @@
+{
+  "name": "GESNOVA — Gestión de operaciones y servicios",
+  "short_name": "GESNOVA",
+  "description": "Plataforma para gestionar clientes, órdenes de trabajo, mantenimientos, equipos y técnicos.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fb",
+  "theme_color": "#2f6fe4",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

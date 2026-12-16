@@ -1,1 +1,2 @@
-export const BRAND = { name: "GESNOVA", company: "Servicios Integrales del Sur S.A.", user: "Lucía Benítez", role: "Administradora" };
+// Solo la marca del producto (no datos de negocio).
+export const BRAND = { name: "GESNOVA" };

@@ -1,74 +1,156 @@
-import { useState } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { TriangleAlert } from "lucide-react";
 import { PageHeader, Panel } from "@/components/app/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { api } from "@/lib/api";
+import { validarSesion } from "@/lib/auth";
+import { mensajeError, useEmpresa, type Empresa } from "@/lib/queries";
 import { seo } from "@/lib/seo";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/configuracion")({
   head: () => seo("Configuración", "Configuración de la empresa en GESNOVA."),
   component: ConfigPage,
 });
 
-const sel = "h-9 w-full rounded-md border bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring/30";
+const sel = "h-9 w-full rounded-md border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11 pointer-coarse:text-base";
+const MONEDAS = [["PYG", "Guaraní (₲)"], ["USD", "Dólar (USD)"], ["ARS", "Peso argentino (ARS)"]] as const;
+const ZONAS = [["America/Asuncion", "América/Asunción"], ["America/Argentina/Buenos_Aires", "América/Buenos Aires"], ["America/Sao_Paulo", "América/São Paulo"]] as const;
+
+type Form = Record<"nombre_comercial" | "razon_social" | "ruc" | "telefono" | "email" | "direccion" | "moneda" | "zona_horaria" | "prefijo_ot" | "dias_alerta", string>;
+const NULLABLE = ["razon_social", "ruc", "telefono", "email", "direccion"] as const;
+
+const aForm = (e: Empresa): Form => ({
+  nombre_comercial: e.nombre_comercial, razon_social: e.razon_social ?? "", ruc: e.ruc ?? "", telefono: e.telefono ?? "",
+  email: e.email ?? "", direccion: e.direccion ?? "", moneda: e.moneda, zona_horaria: e.zona_horaria,
+  prefijo_ot: e.prefijo_ot, dias_alerta: String(e.dias_alerta),
+});
 
 function ConfigPage() {
-  const [empresa, setEmpresa] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("gesnova:config") || "null") ?? defaults; } catch { return defaults; }
-  });
+  const q = useEmpresa();
+  if (q.isPending) {
+    return (
+      <div>
+        <PageHeader title="Configuración" description="Datos de tu empresa y preferencias del sistema." />
+        <div role="status" aria-label="Cargando configuración" className="grid max-w-4xl gap-4 lg:grid-cols-2"><Skeleton className="h-72" /><Skeleton className="h-72" /></div>
+      </div>
+    );
+  }
+  if (q.isError) {
+    return (
+      <div>
+        <PageHeader title="Configuración" description="Datos de tu empresa y preferencias del sistema." />
+        <div role="alert" className="panel flex max-w-4xl flex-col items-center gap-3 px-4 py-12 text-center">
+          <TriangleAlert className="size-8 text-destructive" aria-hidden="true" />
+          <p className="max-w-md text-sm text-muted-foreground">{q.error.message}</p>
+          <Button variant="outline" onClick={() => void q.refetch()}>Reintentar</Button>
+        </div>
+      </div>
+    );
+  }
+  return <ConfigForm empresa={q.data} />;
+}
 
-  const set = (k: string, v: string) => setEmpresa({ ...empresa, [k]: v });
-  const guardar = (e: React.FormEvent) => {
+function ConfigForm({ empresa }: { empresa: Empresa }) {
+  const qc = useQueryClient();
+  const [form, setForm] = useState<Form>(() => aForm(empresa));
+  const [errors, setErrors] = useState<Partial<Record<keyof Form, string>>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const guardar = useMutation({
+    mutationFn: (body: Record<string, unknown>) => api<Empresa>("/empresa", { method: "PATCH", body }),
+    onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["api"] }); await validarSesion(); },
+  });
+  const set = (k: keyof Form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    localStorage.setItem("gesnova:config", JSON.stringify(empresa));
-    toast.success("Configuración guardada");
+    const errs: Partial<Record<keyof Form, string>> = {};
+    if (!form.nombre_comercial.trim()) errs.nombre_comercial = "Este campo es obligatorio";
+    if (form.email.trim() && !/^\S+@\S+\.\S+$/.test(form.email.trim())) errs.email = "Email inválido";
+    if (!form.prefijo_ot.trim()) errs.prefijo_ot = "Este campo es obligatorio";
+    else if (form.prefijo_ot.trim().length > 10) errs.prefijo_ot = "Hasta 10 caracteres";
+    if (!/^\d{1,4}$/.test(form.dias_alerta.trim())) errs.dias_alerta = "Debe ser un número entero entre 0 y 9999";
+    setErrors(errs);
+    setFormError(null);
+    const primero = (Object.keys(errs) as (keyof Form)[])[0];
+    if (primero) { toast.error("Revisá los campos marcados"); document.getElementById(`cfg-${primero}`)?.focus(); return; }
+
+    const base = aForm(empresa);
+    const body: Record<string, unknown> = {};
+    for (const k of Object.keys(form) as (keyof Form)[]) {
+      const v = form[k].trim();
+      if (v === base[k]) continue;
+      body[k] = k === "dias_alerta" ? Number(v) : v === "" && (NULLABLE as readonly string[]).includes(k) ? null : v;
+    }
+    if (Object.keys(body).length === 0) { toast.info("No hay cambios para guardar"); return; }
+    try {
+      await guardar.mutateAsync(body);
+      toast.success("Configuración guardada");
+    } catch (err) {
+      const msg = mensajeError(err);
+      setFormError(msg);
+      toast.error(msg);
+    }
   };
+
+  const err = (k: keyof Form) => errors[k];
+  const props = (k: keyof Form) => ({
+    id: `cfg-${k}`, value: form[k], onChange: (e: { target: { value: string } }) => set(k, e.target.value),
+    "aria-invalid": !!err(k), "aria-describedby": err(k) ? `cfg-${k}-error` : undefined,
+  });
 
   return (
     <div>
       <PageHeader title="Configuración" description="Datos de tu empresa y preferencias del sistema." />
-      <form onSubmit={guardar} className="grid max-w-4xl gap-4 lg:grid-cols-2">
+      <form onSubmit={submit} noValidate className="grid max-w-4xl gap-4 lg:grid-cols-2">
         <Panel title="Datos de la empresa">
           <div className="space-y-4 p-5">
-            <Field label="Nombre comercial"><Input value={empresa.nombre} onChange={(e) => set("nombre", e.target.value)} /></Field>
-            <Field label="RUC"><Input value={empresa.ruc} onChange={(e) => set("ruc", e.target.value)} /></Field>
-            <Field label="Teléfono"><Input value={empresa.telefono} onChange={(e) => set("telefono", e.target.value)} /></Field>
-            <Field label="Email"><Input type="email" value={empresa.email} onChange={(e) => set("email", e.target.value)} /></Field>
-            <Field label="Dirección"><Input value={empresa.direccion} onChange={(e) => set("direccion", e.target.value)} /></Field>
+            <Field k="nombre_comercial" label="Nombre comercial" required error={err("nombre_comercial")}><Input {...props("nombre_comercial")} className={cn("pointer-coarse:min-h-11")} /></Field>
+            <Field k="razon_social" label="Razón social" error={err("razon_social")}><Input {...props("razon_social")} className="pointer-coarse:min-h-11" /></Field>
+            <Field k="ruc" label="RUC" error={err("ruc")}><Input {...props("ruc")} className="pointer-coarse:min-h-11" /></Field>
+            <Field k="telefono" label="Teléfono" error={err("telefono")}><Input {...props("telefono")} className="pointer-coarse:min-h-11" /></Field>
+            <Field k="email" label="Email" error={err("email")}><Input type="email" {...props("email")} className="pointer-coarse:min-h-11" /></Field>
+            <Field k="direccion" label="Dirección" error={err("direccion")}><Input {...props("direccion")} className="pointer-coarse:min-h-11" /></Field>
           </div>
         </Panel>
         <Panel title="Preferencias">
           <div className="space-y-4 p-5">
-            <Field label="Moneda">
-              <select className={sel} value={empresa.moneda} onChange={(e) => set("moneda", e.target.value)}>
-                <option>Guaraní (₲)</option><option>Dólar (USD)</option><option>Peso argentino (ARS)</option>
-              </select>
+            <Field k="moneda" label="Moneda" error={err("moneda")}>
+              <select className={sel} {...props("moneda")}>{MONEDAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             </Field>
-            <Field label="Zona horaria">
-              <select className={sel} value={empresa.zona} onChange={(e) => set("zona", e.target.value)}>
-                <option>América/Asunción (UTC-3)</option><option>América/Buenos Aires (UTC-3)</option><option>América/São Paulo (UTC-3)</option>
-              </select>
+            <Field k="zona_horaria" label="Zona horaria" error={err("zona_horaria")}>
+              <select className={sel} {...props("zona_horaria")}>{ZONAS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             </Field>
-            <Field label="Prefijo de órdenes de trabajo"><Input value={empresa.prefijoOT} onChange={(e) => set("prefijoOT", e.target.value)} /></Field>
-            <Field label="Días de anticipación para alertas de mantenimiento"><Input inputMode="numeric" value={empresa.diasAlerta} onChange={(e) => set("diasAlerta", e.target.value)} /></Field>
+            <Field k="prefijo_ot" label="Prefijo de órdenes de trabajo" required error={err("prefijo_ot")} hint="Cambiarlo no renumera las órdenes existentes.">
+              <Input {...props("prefijo_ot")} maxLength={10} className="pointer-coarse:min-h-11" />
+            </Field>
+            <Field k="dias_alerta" label="Días de anticipación para alertas de mantenimiento" required error={err("dias_alerta")}>
+              <Input inputMode="numeric" {...props("dias_alerta")} className="pointer-coarse:min-h-11" />
+            </Field>
           </div>
         </Panel>
-        <div className="lg:col-span-2">
-          <Button type="submit">Guardar cambios</Button>
+        <div className="space-y-3 lg:col-span-2">
+          {formError && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{formError}</p>}
+          <Button type="submit" disabled={guardar.isPending}>{guardar.isPending ? "Guardando…" : "Guardar cambios"}</Button>
         </div>
       </form>
     </div>
   );
 }
 
-const defaults = {
-  nombre: "GESNOVA Servicios Técnicos", ruc: "80012345-6", telefono: "+595 21 600 100",
-  email: "contacto@gesnova.app", direccion: "Av. Mcal. López 3420, Asunción",
-  moneda: "Guaraní (₲)", zona: "América/Asunción (UTC-3)", prefijoOT: "OT-", diasAlerta: "7",
-};
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
+function Field({ k, label, required, error, hint, children }: { k: string; label: string; required?: boolean; error: string | undefined; hint?: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={`cfg-${k}`}>{label}{required && <span className="text-destructive"> *</span>}</Label>
+      {children}
+      {hint && !error && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {error && <p id={`cfg-${k}-error`} className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
 }

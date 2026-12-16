@@ -1,6 +1,6 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Bell, ChevronsLeft, Menu, Moon, Search, Sun, LogOut, User } from "lucide-react";
+import { Bell, ChevronsLeft, Menu, MonitorDown, Moon, Search, Sun, LogOut, User } from "lucide-react";
 import { NAV } from "./nav";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { useSession, logout, initials } from "@/lib/auth";
+import { useInstalarApp } from "./InstalarApp";
 
 function Logo({ collapsed }: { collapsed?: boolean }) {
   return (
@@ -63,7 +64,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const session = useSession();
-  const userName = session?.nombre ?? BRAND.user;
+  const pwa = useInstalarApp();
+  const userName = session?.nombre ?? "Usuario";
 
   return (
     <div className="flex min-h-screen w-full">
@@ -95,29 +97,29 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-1">
             <button onClick={toggle} className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:w-11" aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}>{dark ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}</button>
             <DropdownMenu>
-              <DropdownMenuTrigger className="relative rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:w-11" aria-label="Notificaciones (1 sin leer)">
-                <Bell className="size-4.5" /><span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive ring-2 ring-background" aria-hidden="true" />
+              <DropdownMenuTrigger className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:w-11" aria-label="Notificaciones">
+                <Bell className="size-4.5" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-80">
                 <DropdownMenuLabel>Notificaciones</DropdownMenuLabel><DropdownMenuSeparator />
-                {["OT-2466 está atrasada 2 días", "Stock bajo: Gas R410A", "Mantenimiento EQ-102 vence hoy", "Nuevo cliente: Torre Mirador"].map((n) => (
-                  <DropdownMenuItem key={n} className="text-sm">{n}</DropdownMenuItem>
-                ))}
+                <p className="px-2 py-6 text-center text-sm text-muted-foreground">Sin notificaciones</p>
               </DropdownMenuContent>
             </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger className="ml-1 flex items-center gap-2.5 rounded-md p-1 pr-2 hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:pl-2">
                 <div className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-primary to-teal text-xs font-semibold text-primary-foreground pointer-coarse:size-10">{initials(userName)}</div>
-                <div className="hidden text-left leading-tight md:block"><p className="text-sm font-medium">{userName}</p><p className="text-xs text-muted-foreground">{session?.rol ?? BRAND.role}</p></div>
+                <div className="hidden text-left leading-tight md:block"><p className="text-sm font-medium">{userName}</p><p className="text-xs text-muted-foreground">{session?.rol ?? "Sin rol asignado"}</p></div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem asChild><Link to="/configuracion"><User className="size-4" /> Mi perfil</Link></DropdownMenuItem>
+                {pwa.visible && <DropdownMenuItem onClick={() => void pwa.onInstalar()}><MonitorDown className="size-4" /> Instalar app</DropdownMenuItem>}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={async () => { await logout(); toast.success("Sesión cerrada"); navigate({ to: "/login" }); }}><LogOut className="size-4" /> Cerrar sesión</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </header>
+        {pwa.dialogo}
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 md:p-6 lg:p-8">{children}</main>
       </div>
     </div>
