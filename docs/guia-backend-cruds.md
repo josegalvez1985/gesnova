@@ -668,8 +668,8 @@ Los valores de los `CHECK` de estado, tipo, prioridad y frecuencia **coinciden e
 | 12 | Variaciones (%) y sparklines del dashboard: ¿se calculan contra el período anterior, o se quitan? | `variacion` contra el período anterior (`null` si no se puede); sparklines fuera de la v1 | Jose / front |
 | 13 | Paginación del servidor (1.6) | Fuera de la v1 | Jose |
 | 14 | Tecnología de acceso a datos (SQL directo, ORM, repositorios): no se agrega ninguna dependencia nueva sin aprobación | Usar lo que ya usa el backend | Jose |
-| 15 | Recuperación de contraseña olvidada (no hay flujo de "olvidé mi clave" en la guía) | Definirla después de elegir el proveedor de correo (16); no implementarla antes | Jose |
-| 16 | **PENDIENTE, no elegido.** Proveedor de correo (SMTP, Resend, etc.) y plantilla del mail de alta y de restablecimiento | Hoy no hay proveedor ni plantilla: no se agrega dependencia ni se implementa envío sin aprobación. Mientras tanto, `correo_enviado: false` (4.12). Credenciales del proveedor solo en variables de entorno, nunca en el repo | Jose |
+| 15 | Recuperación de contraseña olvidada (no hay flujo de "olvidé mi clave" en la guía) | **Decidida (T8):** la restablece un Administrador; sin recuperación por cuenta propia | Jose |
+| 16 | **No por ahora (T9).** Proveedor de correo (SMTP, Resend, etc.) y plantilla del mail de alta y de restablecimiento | Hoy no hay proveedor ni plantilla: no se agrega dependencia ni se implementa envío sin aprobación. Mientras tanto, `correo_enviado: false` (4.12). Credenciales del proveedor solo en variables de entorno, nunca en el repo | Jose |
 | 17 | Aprobar los cambios de esquema en ambos scripts: `usuarios.rol_id` admite NULL (D16), `usuarios.cambiar_clave` (D17), `empresas.ot_ultimo_numero` (4.9) y la zona horaria en vistas y trigger (D15) | Los coordina el database-architect; no se ejecutan contra Neon | Jose / database-architect |
 | 18 | **Correo fallido en el alta** (4.12, T4): ¿el usuario se crea igual y el admin reintenta con «Restablecer clave»? Hoy es lo que ocurre mientras la 16 esté abierta | Sí: se crea con `correo_enviado: false` y el admin reintenta con restablecer (propuesta, sin confirmar) | Jose |
 | 19 | **Cambio de clave propio** (T2): ¿se mantiene la sesión actual y se cierran las demás? | Sí: mantener la actual y cerrar las demás (propuesta, sin confirmar) | Jose |
@@ -691,6 +691,8 @@ Antes eran pendientes; ahora están decididas y se aplican en las secciones indi
 | T5 | Pendiente 1 (en parte) | **Roles.** Los asigna un Administrador con `PATCH /usuarios/:id`. Usuario sin rol: puede entrar y ve solo el aviso (403 con mensaje fijo). Solo Administradores crean usuarios, asignan roles, suspenden y restablecen claves. Un Administrador no puede quitarse el rol si es el último activo (409). La matriz completa sigue pendiente (1) | 1.9, 4.12, D16 |
 | T6 | Pendiente 2 | **El servidor genera `numero`**: `prefijo_ot` + correlativo por empresa con `UPDATE empresas ... RETURNING` dentro de la transacción (sin huecos). El `POST` con `numero` da 400 y el `PATCH` no lo edita | 4.1, 4.9, D10 |
 | T7 | Pendiente 9 | **Zona horaria.** "Hoy", atrasados, `estado_actual` y cierres usan `empresas.zona_horaria`, no UTC. Cambio en vistas y trigger, en ambos scripts | 1.5, 5, D15 |
+| T8 | Pendiente 15 | **Contraseña olvidada: la restablece un Administrador** desde Usuarios (`POST /usuarios/:id/restablecer-clave`). No hay recuperación por cuenta propia. El login muestra «¿Olvidaste tu contraseña?» con esa indicación y, para el único administrador, el enlace a soporte. Recomendado: al menos dos Administradores activos por empresa | Login (front), 4.12 |
+| T9 | Pendiente 16 | **Envío de correo desde el sistema: no por ahora.** Sin proveedor ni dependencia; `correo_enviado: false` y la clave se comunica a mano | 4.12 |
 
 ---
 

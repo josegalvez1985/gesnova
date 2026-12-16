@@ -20,9 +20,11 @@ Responder siempre en **español**. La interfaz usa **voseo rioplatense** ("Compl
   (React Query).
 - Autenticación real: `/login` (usuario o correo) y `/registro` (crea empresa + usuario
   Administrador). `/usuarios` (solo Administrador: alta, edición, suspender/reactivar, restablecer
-  contraseña) y cambio de la propia clave en Configuración (`PATCH /auth/clave`). El backend exige
+  contraseña) y cambio de la propia clave en Mi perfil (`PATCH /auth/clave`). El backend exige
   Administrador para `/usuarios` y `PATCH /empresa`, y bloquea toda escritura al rol "Solo lectura":
-  el front oculta esas acciones. Pendientes: recuperación de contraseña olvidada, notificaciones.
+  el front oculta esas acciones. `/perfil` (Mi perfil): datos propios en lectura y cambio de la
+  propia clave. Contraseña olvidada: la restablece un Administrador (ayuda en el login); el sistema
+  no envía correos por ahora. Pendiente: notificaciones.
 - Multi-tenant: la empresa sale de la sesión en el backend. El front nunca envía `empresa_id`.
 - Despliegue: GitHub Pages con `.github/workflows/deploy-pages.yml` (en cada push a `main`:
   `npm run build:pages`). URL: `https://josegalvez1985.github.io/gesnova/`. Requiere
@@ -117,8 +119,6 @@ no taparlo con `!` sin motivo. Evitar `any` nuevo (ESLint lo marca como error).
 - Prettier: el repo no tiene `.gitattributes` y `core.autocrlf=true` deja los archivos en
   CRLF, así que ESLint con la regla de Prettier marca miles de `Delete ␍`. Para ver lo real:
   `npx eslint <archivos> --rule "prettier/prettier: off"`.
-- Inconsistencia: "Mi perfil" del menú de usuario lleva a `/configuracion` (datos de la
-  empresa), no a un perfil de usuario.
 
 ## Límites
 

@@ -93,6 +93,13 @@ function LoginPage() {
             </button>
           </div>
           {errs.clave && <p id="clave-error" className="text-xs text-destructive">{errs.clave}</p>}
+          <details className="text-sm">
+            <summary className="inline-flex cursor-pointer items-center rounded-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11">¿Olvidaste tu contraseña?</summary>
+            <div className="mt-2 space-y-2 rounded-md border bg-muted/50 px-3 py-2 text-muted-foreground">
+              <p>Pedile al administrador de tu empresa que te la restablezca desde <span className="font-medium text-foreground">Usuarios</span>. Te va a dar una contraseña provisoria: después de ingresar, cambiala desde <span className="font-medium text-foreground">Mi perfil</span>.</p>
+              <p>Si sos el único administrador, <EnlaceReporte tipo="Mensaje">escribinos</EnlaceReporte> desde el correo de tu cuenta.</p>
+            </div>
+          </details>
         </div>
 
         <div className="flex items-center gap-2 pointer-coarse:min-h-11">

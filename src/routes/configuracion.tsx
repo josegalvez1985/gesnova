@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 import { PageHeader, Panel } from "@/components/app/PageHeader";
 import { abrirReporte, TIPOS_REPORTE, type TipoReporte } from "@/components/app/EnviarSugerencia";
-import { CambiarClave } from "@/components/app/CambiarClave";
 import { BRAND } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -152,9 +151,6 @@ function ConfigForm({ empresa }: { empresa: Empresa }) {
           </div>
         )}
       </form>
-      <div className="mt-4 max-w-4xl">
-        <Panel title="Cambiar mi contraseña"><CambiarClave /></Panel>
-      </div>
       <div className="mt-4 max-w-4xl">
         <Panel title="Soporte">
           <div className="space-y-3 p-5 text-sm">

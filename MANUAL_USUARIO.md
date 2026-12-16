@@ -37,10 +37,11 @@ Ingresá con tu **usuario o tu correo** y tu contraseña.
   administrador de tu empresa.
 - **Sesión vencida:** si la sesión caduca o se cierra desde otro lugar, vuelve a la pantalla de
   ingreso con el aviso "Sesión vencida". Ingresá de nuevo.
-- **Contraseña olvidada:** todavía no existe una recuperación automática. Pedile a un
-  Administrador de tu empresa que te restablezca la contraseña (ver
-  [Usuarios y permisos](#usuarios-y-permisos)). Si recordás tu contraseña y solo querés cambiarla,
-  hacelo en Configuración.
+- **Contraseña olvidada:** tocá **¿Olvidaste tu contraseña?** debajo del campo de contraseña. Un
+  Administrador de tu empresa te la restablece (ver [Usuarios y permisos](#usuarios-y-permisos)) y
+  te da una provisoria; después de ingresar, cambiala en **Mi perfil**. Si sos el único
+  administrador, usá el enlace **escribinos**. Conviene que cada empresa tenga al menos dos
+  Administradores.
 
 ## Cerrar sesión
 
@@ -227,8 +228,13 @@ Es la configuración de **tu empresa**.
 Tocá **Guardar cambios**. Solo se envían los datos que modificaste. Los datos de la empresa solo
 los puede cambiar un **Administrador**; el resto de los roles los ve en modo lectura.
 
+### Mi perfil
+
+Se abre desde el menú de tu usuario (arriba a la derecha) → **Mi perfil**. Muestra tu nombre,
+usuario, correo, rol y empresa. Esos datos los cambia un Administrador desde Usuarios.
+
 **Cambiar mi contraseña:** disponible para todos los roles, incluido "Solo lectura". En el panel
-**Cambiar mi contraseña** ingresá tu contraseña actual, la nueva (entre 8 y 100 caracteres, con
+**Cambiar mi contraseña** de Mi perfil ingresá tu contraseña actual, la nueva (entre 8 y 100 caracteres, con
 letras y números) y repetila. Al guardar aparece "Contraseña actualizada" y seguís con la sesión
 iniciada. Si te equivocás de contraseña actual muchas veces (5), el ingreso se bloquea por 15
 minutos. La contraseña nueva debe ser distinta de la actual.
@@ -251,7 +257,7 @@ El Administrador puede:
 - **Crear un usuario** con **Nuevo usuario**: nombre, usuario (3 a 50 caracteres, sin espacios ni
   `@`), correo, rol y una **contraseña inicial** (8 a 100 caracteres, con letras y números).
   Comunicale esa contraseña al usuario por un medio seguro: GESNOVA no envía correos. El usuario
-  puede cambiarla después desde Configuración. Si el usuario o el correo ya existen, aparece
+  puede cambiarla después desde Mi perfil. Si el usuario o el correo ya existen, aparece
   "El usuario o el email ya está en uso".
 - **Editar** nombre, usuario, correo y rol. No podés cambiar tu propio rol.
 - **Suspender** a un usuario: no podrá ingresar y se cierran sus sesiones abiertas. **Reactivar**
@@ -272,7 +278,6 @@ La lista muestra nombre, rol, estado (Activo o Suspendido), usuario, correo y ú
 - **Buscador general:** usá el buscador de cada pantalla.
 - **Gastos:** no se pueden cargar, así que el gráfico de Reportes no los muestra.
 - **Crear categorías, rubros o especialidades** desde la aplicación.
-- **Mi perfil:** el menú de tu usuario lleva a Configuración de la empresa, no a un perfil propio.
 
 ## Preguntas frecuentes
 

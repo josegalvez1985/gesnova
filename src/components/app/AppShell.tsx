@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="hidden text-left leading-tight md:block"><p className="text-sm font-medium">{userName}</p><p className="text-xs text-muted-foreground">{session?.rol ?? "Sin rol asignado"}</p></div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem asChild><Link to="/configuracion"><User className="size-4" /> Mi perfil</Link></DropdownMenuItem>
+                <DropdownMenuItem asChild><Link to="/perfil"><User className="size-4" /> Mi perfil</Link></DropdownMenuItem>
                 {pwa.visible && <DropdownMenuItem onClick={() => void pwa.onInstalar()}><MonitorDown className="size-4" /> Instalar app</DropdownMenuItem>}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={async () => { await logout(); toast.success("Sesión cerrada"); navigate({ to: "/login" }); }}><LogOut className="size-4" /> Cerrar sesión</DropdownMenuItem>
