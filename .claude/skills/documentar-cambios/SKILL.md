@@ -1,6 +1,6 @@
 ---
 name: documentar-cambios
-description: Dónde y cómo se documenta cada tipo de cambio en este repo (README.md, backend/README.md, DESPLIEGUE.md, APK.md, comentarios de cabecera en .sql y lib/*.ts), con el estilo de la casa — fechas, el porqué y las "historias". Usar al terminar un módulo, endpoint o decisión, o al redactar notas de cambio. Reemplaza en este repo a technical-decision-records/documentation-engineering — las decisiones se registran en la sección del módulo, no en una carpeta de ADRs.
+description: Dónde y cómo se documenta cada tipo de cambio en GESNOVA (README.md, ONBOARDING.md, RESPONSIVE/ACCESIBILIDAD/PERFORMANCE/TESTING_GUIA, docs/base-de-datos.md, DATABASE_AUDIT.md, MULTITENANT_VERIFICACION.md, MANUAL_USUARIO.md, CLAUDE.md). Usar al terminar un módulo, un cambio de esquema o una decisión, o al redactar notas de cambio.
 ---
 
 # Documentar cambios
@@ -9,35 +9,23 @@ description: Dónde y cómo se documenta cada tipo de cambio en este repo (READM
 
 | Cambio | Dónde |
 | --- | --- |
-| Módulo o pantalla nueva | `README.md` → *Los módulos de hoy* (una fila) |
-| Script SQL nuevo | `backend/README.md` → tabla de scripts (qué trae, orden) + una sección con endpoints y decisiones |
-| Endpoint nuevo en un script existente | La sección del módulo en `backend/README.md` + el encabezado del `.sql` |
-| Regla de diseño o de UI | `README.md` → *Pantallas…*, *Marca y temas* o *Reportes…* |
-| Trampa de Oracle/ORDS aprendida | `backend/README.md` → *Pasar una página de APEX: el backend* |
-| Build, dominio, Pages | `DESPLIEGUE.md` |
-| APK, firma, Capacitor | `APK.md` |
-| Por qué un archivo es como es | Comentario de cabecera del archivo (`lib/<tabla>.ts`, `.sql`) |
-| Pendiente o riesgo conocido | `backend/README.md` → *Pendientes conocidos* |
-
-No crear archivos de documentación nuevos (ni carpeta `docs/` ni ADRs) sin pedido.
+| Módulo o pantalla nueva | `DATABASE_AUDIT.md` (fila Ruta → Tabla) y `MANUAL_USUARIO.md` si el usuario debe saber usarlo |
+| Cambio de esquema SQL | `docs/base-de-datos.md` (decisión + conteos) y encabezado de los dos scripts |
+| Cambio que afecta el aislamiento por empresa | `MULTITENANT_VERIFICACION.md` |
+| Patrón o convención de UI nueva | `RESPONSIVE.md`, `ACCESIBILIDAD.md` o `PERFORMANCE.md` según el tema, y `ONBOARDING.md` → Patrones comunes |
+| Nuevo paso de prueba | `TESTING_GUIA.md` |
+| Backend, hosting o despliegue elegido | Documento nuevo (p. ej. `DESPLIEGUE.md`) enlazado desde `README.md` → Documentación técnica |
+| Comando, script o requisito nuevo | `README.md` → Scripts / Inicio rápido |
+| Resumen para stakeholders | `MEJORAS_RESUMEN.md` |
+| Regla de trabajo, trampa o estado de partida | `CLAUDE.md` (y la skill que corresponda) |
+| Por qué un archivo es como es | Comentario corto al inicio del archivo o de la función |
 
 ## Estilo
 
-- Español, directo, segunda persona o impersonal, como el resto del repo.
-- **Fechas absolutas** `dd/mm/aaaa` y, si viene de un pedido, quién lo pidió ("Jose,
-  24/11/2026").
-- **El porqué** de cada decisión, y la alternativa descartada si alguien podría "arreglarla"
-  sin querer.
-- Las "historias" (qué había antes y por qué se cambió) no se borran.
-- Enlaces relativos en markdown a archivos del repo; código y objetos entre backticks.
-- Tablas para listas de módulos, endpoints y archivos.
-
-## Verificación
-
-- Cada ruta, comando, paquete, endpoint y nombre de archivo existe (`Glob`/`Grep`).
-- Nada de valores secretos: solo el nombre de la variable y para qué sirve.
-- Fin de línea: git guarda LF, pero con `core.autocrlf=true` el disco tiene CRLF. Antes de
-  editar con un script, mirar `git ls-files --eol <archivo>` y respetar el de la copia de
-  trabajo.
-- Si cambia una convención que resume una skill de `.claude/skills/`, actualizar también la
-  skill (README → *4. Claude Code* → *Mantenerlos al día*).
+- Español, con el voseo de la interfaz cuando se le habla al usuario final.
+- Fechas absolutas (27/11/2026), nunca "ayer" o "la semana pasada".
+- Explicar el **porqué**, no solo el qué. Tablas para mapeos y decisiones.
+- Documentar solo lo implementado y verificado; lo pendiente se marca como pendiente.
+- No duplicar: si ya está en otro documento, enlazarlo.
+- Los documentos existentes usan títulos con emoji; respetar el estilo del archivo que se
+  edita.

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
-import { useSession, signOut, initials } from "@/lib/auth";
+import { useSession, logout, initials } from "@/lib/auth";
 
 function Logo({ collapsed }: { collapsed?: boolean }) {
   return (
@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const session = useSession();
-  const userName = session?.name ?? BRAND.user;
+  const userName = session?.nombre ?? BRAND.user;
 
   return (
     <div className="flex min-h-screen w-full">
@@ -108,12 +108,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             <DropdownMenu>
               <DropdownMenuTrigger className="ml-1 flex items-center gap-2.5 rounded-md p-1 pr-2 hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:pl-2">
                 <div className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-primary to-teal text-xs font-semibold text-primary-foreground pointer-coarse:size-10">{initials(userName)}</div>
-                <div className="hidden text-left leading-tight md:block"><p className="text-sm font-medium">{userName}</p><p className="text-xs text-muted-foreground">{BRAND.role}</p></div>
+                <div className="hidden text-left leading-tight md:block"><p className="text-sm font-medium">{userName}</p><p className="text-xs text-muted-foreground">{session?.rol ?? BRAND.role}</p></div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem asChild><Link to="/configuracion"><User className="size-4" /> Mi perfil</Link></DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => { signOut(); toast.success("Sesión cerrada"); navigate({ to: "/login" }); }}><LogOut className="size-4" /> Cerrar sesión</DropdownMenuItem>
+                <DropdownMenuItem onClick={async () => { await logout(); toast.success("Sesión cerrada"); navigate({ to: "/login" }); }}><LogOut className="size-4" /> Cerrar sesión</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

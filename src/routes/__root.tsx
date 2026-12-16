@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { AppShell } from "@/components/app/AppShell";
-import { useSession } from "@/lib/auth";
+import { useSession, validarSesion } from "@/lib/auth";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -129,9 +129,10 @@ function Gate() {
   const session = useSession();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const isLogin = path === "/login";
-  useEffect(() => { if (session === null && !isLogin) navigate({ to: "/login" }); }, [session, isLogin, navigate]);
-  if (isLogin) return <Outlet />;
+  const isPublic = path === "/login" || path === "/registro";
+  useEffect(() => { void validarSesion(); }, []);
+  useEffect(() => { if (session === null && !isPublic) navigate({ to: "/login" }); }, [session, isPublic, navigate]);
+  if (isPublic) return <Outlet />;
   if (!session) return <div className="min-h-screen bg-background" />;
   return <AppShell><Outlet /></AppShell>;
 }

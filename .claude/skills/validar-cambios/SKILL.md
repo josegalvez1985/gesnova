@@ -1,54 +1,67 @@
 ---
 name: validar-cambios
-description: Qué validaciones existen en este repo y cómo correrlas (type-check, ESLint, build estático), qué no se puede verificar desde aquí (los .sql, el flujo contra ORDS real) y cómo reportarlo con honestidad. Usar al terminar cualquier cambio de código, antes de entregar o de pedir un push. Versión de este repo de test-driven-development/unit-integration-testing/testing-workflow — no hay framework de pruebas.
+description: Qué validaciones existen en GESNOVA y cómo correrlas (type-check, ESLint, Vitest, build), cuál es el estado de partida conocido para no confundir errores viejos con nuevos, qué no se puede verificar desde aquí y cómo reportarlo con honestidad. Usar al terminar cualquier cambio de código, antes de entregar o de pedir un commit.
 ---
 
 # Validar un cambio
 
-**No hay pruebas automatizadas** (ni Vitest, ni Jest, ni Playwright) ni ambiente de prueba.
-Agregar un framework es un cambio de dependencias: se propone, no se instala sin aprobación.
+## Validación automática
 
-## Validación automática disponible
-
-Correr **en primer plano**, sin pipes que oculten la salida, y reportar el resultado real:
+Correr en primer plano y reportar el resultado real:
 
 | Paso | Comando | Notas |
 | --- | --- | --- |
-| Type-check | `npx tsc --noEmit` | Rápido. Pasaba limpio el 24/11/2026: cualquier error es nuevo |
-| Lint de lo cambiado | `npx eslint <archivos .ts/.tsx cambiados>` | Preferido. `npm run lint` (`eslint .`) recorre también `mobile/` y `android/` y tarda varios minutos |
-| Lint completo | `npm run lint` | Solo si se tocó configuración compartida; en segundo plano, con timeout amplio |
-| Build de producción | `npm run build:static` | Es lo que hace el CI; verifica `index.html`, `404.html` y `.nojekyll` |
+| Type-check | `npx tsc --noEmit` | Ver estado de partida abajo |
+| Lint de lo cambiado | `npx eslint <archivos> --rule "prettier/prettier: off"` | Sin la regla de Prettier, para no ahogarse en `Delete ␍` (CRLF) |
+| Formato de lo cambiado | `npx prettier --check <archivos>` | Opcional; dará CRLF en Windows hasta que exista `.gitattributes` |
+| Tests | `npm test` | Vitest + jsdom; tests en `src/**/*.test.tsx` |
+| Build | `npm run build` | Si se tocó configuración, rutas o dependencias |
 
 Archivos cambiados: `git diff --name-only` y `git ls-files --others --exclude-standard`.
 
-Si un comando falla, distinguir **nuevo** (en archivos que el cambio tocó) de
-**preexistente**. Nunca usar `git stash`/`git checkout` para comparar.
+## Estado de partida (27/11/2026)
 
-## Lo que NO se puede verificar desde aquí — decirlo siempre
+- `tsc`: 4 errores, todos en `src/components/app/CrudPage.tsx` (líneas 93, 127, 219, 221).
+- ESLint (sin Prettier): 6 errores `no-explicit-any` (`mock.ts`, `store.ts`, `CrudPage.tsx`)
+  y 7 warnings `react-refresh` en `components/ui/`.
+- `npm test`: 1 archivo, 1 test, pasa.
 
-- **Que un `.sql` compile y funcione**: se corre a mano en APEX. Revisarlo leyendo y dejarle a
-  Jose qué mirar en la salida (`[OK]`/`[WARN]`/errores ORA-).
-- **El flujo real contra ORDS**: `npm run dev` pega a producción. Navegar y leer está bien;
-  crear, editar o borrar registros requiere aprobación explícita.
-- **El APK**: carga el sitio publicado; no se prueba hasta que se publica.
+Todo error fuera de esa lista es **nuevo**. Si se corrige alguno de esa lista, actualizar
+esta sección y la de `CLAUDE.md`. Nunca usar `git stash`/`git checkout` para comparar.
 
-## Pruebas manuales para la entrega
+## Tests
 
-Para cambios de interfaz, dejar a Jose una lista concreta:
-- Ruta y pasos, con el resultado esperado.
-- Celular (≤ 640px) y escritorio ancho; modo claro y oscuro.
-- Usuario sin permiso de insertar/borrar (los botones no aparecen; el backend responde 403).
-- Estados vacío, error y sin conexión.
-- Reportes: el Excel baja todo lo filtrado.
+- Si el cambio tiene lógica pura (filtros, cálculos, validaciones, `derive`), agregar un
+  test en `src/test/` o junto al archivo (`*.test.ts`).
+- Componentes: Testing Library, consultando por rol y nombre accesible (`getByRole`), lo que
+  además verifica la accesibilidad.
+- `localStorage` existe en jsdom: limpiarlo en `beforeEach` si el test usa `useCollection`.
+
+## Lo que no se puede verificar desde aquí — decirlo siempre
+
+- **Los scripts SQL**: no se ejecutan contra ninguna base desde acá. Revisarlos leyendo.
+- **La vista real** en 360/768/1920 px, el modo oscuro y el lector de pantalla, salvo que
+  se use un navegador. Si no, dejarlo como prueba manual.
+
+## Prueba manual para la entrega (según `TESTING_GUIA.md`)
+
+- Ruta y pasos con el resultado esperado.
+- 360px: sin scroll horizontal, tarjetas en lugar de tabla, Guardar visible en diálogos.
+- 768px y 1920px: tabla completa, layout correcto.
+- Claro y oscuro.
+- Teclado: Tab en orden lógico, foco visible, `Esc` cierra diálogos.
+- Vacío, sin coincidencias, error de validación, éxito.
+- Si cambió `mock.ts`: borrar `gesnova:<clave>` en `localStorage` antes de probar.
 
 ## Formato del reporte
 
 | Verificación | Resultado |
 | --- | --- |
-| `npx tsc --noEmit` | ✅ sin errores / ❌ N errores (nuevos: …) |
+| `npx tsc --noEmit` | ✅ sin errores nuevos / ❌ N nuevos: … |
 | ESLint (archivos) | … |
-| `npm run build:static` | … / no corrido (motivo) |
-| `.sql` | no verificable aquí: correr en APEX y revisar … |
+| `npm test` | … |
+| `npm run build` | … / no corrido (motivo) |
+| SQL | no verificable aquí |
 | Manual | pendiente para Jose: … |
 
 "No verificado" es una respuesta válida. "Pasó" solo si se corrió y se vio la salida.

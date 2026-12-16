@@ -21,6 +21,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MantenimientoRouteImport } from './routes/mantenimiento'
 import { Route as ProductosRouteImport } from './routes/productos'
 import { Route as ProveedoresRouteImport } from './routes/proveedores'
+import { Route as RegistroRouteImport } from './routes/registro'
 import { Route as ReportesRouteImport } from './routes/reportes'
 import { Route as ServiciosRouteImport } from './routes/servicios'
 import { Route as TecnicosRouteImport } from './routes/tecnicos'
@@ -88,6 +89,11 @@ const ProveedoresRoute = ProveedoresRouteImport.update({
   path: '/proveedores',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RegistroRoute = RegistroRouteImport.update({
+  id: '/registro',
+  path: '/registro',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportesRoute = ReportesRouteImport.update({
   id: '/reportes',
   path: '/reportes',
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/mantenimiento': typeof MantenimientoRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
+  '/registro': typeof RegistroRoute
   '/reportes': typeof ReportesRoute
   '/servicios': typeof ServiciosRoute
   '/tecnicos': typeof TecnicosRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/mantenimiento': typeof MantenimientoRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
+  '/registro': typeof RegistroRoute
   '/reportes': typeof ReportesRoute
   '/servicios': typeof ServiciosRoute
   '/tecnicos': typeof TecnicosRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/mantenimiento': typeof MantenimientoRoute
   '/productos': typeof ProductosRoute
   '/proveedores': typeof ProveedoresRoute
+  '/registro': typeof RegistroRoute
   '/reportes': typeof ReportesRoute
   '/servicios': typeof ServiciosRoute
   '/tecnicos': typeof TecnicosRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/mantenimiento'
     | '/productos'
     | '/proveedores'
+    | '/registro'
     | '/reportes'
     | '/servicios'
     | '/tecnicos'
@@ -215,6 +225,7 @@ export interface FileRouteTypes {
     | '/mantenimiento'
     | '/productos'
     | '/proveedores'
+    | '/registro'
     | '/reportes'
     | '/servicios'
     | '/tecnicos'
@@ -235,6 +246,7 @@ export interface FileRouteTypes {
     | '/mantenimiento'
     | '/productos'
     | '/proveedores'
+    | '/registro'
     | '/reportes'
     | '/servicios'
     | '/tecnicos'
@@ -256,6 +268,7 @@ export interface RootRouteChildren {
   MantenimientoRoute: typeof MantenimientoRoute
   ProductosRoute: typeof ProductosRoute
   ProveedoresRoute: typeof ProveedoresRoute
+  RegistroRoute: typeof RegistroRoute
   ReportesRoute: typeof ReportesRoute
   ServiciosRoute: typeof ServiciosRoute
   TecnicosRoute: typeof TecnicosRoute
@@ -350,6 +363,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProveedoresRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/registro': {
+      id: '/registro'
+      path: '/registro'
+      fullPath: '/registro'
+      preLoaderRoute: typeof RegistroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reportes': {
       id: '/reportes'
       path: '/reportes'
@@ -408,6 +428,7 @@ const rootRouteChildren: RootRouteChildren = {
   MantenimientoRoute: MantenimientoRoute,
   ProductosRoute: ProductosRoute,
   ProveedoresRoute: ProveedoresRoute,
+  RegistroRoute: RegistroRoute,
   ReportesRoute: ReportesRoute,
   ServiciosRoute: ServiciosRoute,
   TecnicosRoute: TecnicosRoute,

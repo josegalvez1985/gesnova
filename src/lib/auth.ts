@@ -1,25 +1,40 @@
 import { useEffect, useState } from "react";
+import { api, ApiError, actualizarUsuario, guardarSesion, leerSesion, limpiarSesion, suscribirSesion, type LoginBody, type LoginResponse, type Usuario } from "./api";
 
-export type Session = { name: string; email: string };
-const KEY = "gesnova:session";
-const EVT = "gesnova:session-change";
-
-export function getSession(): Session | null {
-  try { const v = localStorage.getItem(KEY); return v ? JSON.parse(v) : null; } catch { return null; }
+export async function login(body: LoginBody) {
+  const r = await api<LoginResponse>("/auth/login", { method: "POST", body });
+  guardarSesion(r, body.recordar);
+  return r.usuario;
 }
-export function signIn(s: Session) { localStorage.setItem(KEY, JSON.stringify(s)); window.dispatchEvent(new Event(EVT)); }
-export function signOut() { localStorage.removeItem(KEY); window.dispatchEvent(new Event(EVT)); }
-export function updateName(name: string) { const s = getSession(); if (s) signIn({ ...s, name }); }
 
-/** undefined = still loading (SSR / before hydration) */
+/** Cierra la sesión en el servidor y la limpia localmente siempre, aunque falle la llamada. */
+export async function logout() {
+  if (!leerSesion()) { limpiarSesion(); return; }
+  try { await api<void>("/auth/logout", { method: "POST" }); } catch { /* se limpia igual */ }
+  finally { limpiarSesion(); }
+}
+
+/** Al cargar la app: valida el token guardado con GET /auth/yo. Un 401 ya limpia la sesión en api(). */
+export async function validarSesion() {
+  if (!leerSesion()) return;
+  try {
+    const u = await api<Usuario | null>("/auth/yo");
+    if (u && typeof u === "object" && u.id !== undefined && u.id !== null) actualizarUsuario(u);
+  } catch (e) {
+    // Sin red (status 0) se mantiene la sesión guardada.
+    if (!(e instanceof ApiError)) limpiarSesion();
+  }
+}
+
+/** undefined = todavía cargando (SSR / antes de hidratar) */
 export function useSession() {
-  const [s, setS] = useState<Session | null | undefined>(undefined);
+  const [s, setS] = useState<Usuario | null | undefined>(undefined);
   useEffect(() => {
-    const sync = () => setS(getSession());
+    const sync = () => setS(leerSesion()?.usuario ?? null);
     sync();
-    window.addEventListener(EVT, sync); window.addEventListener("storage", sync);
-    return () => { window.removeEventListener(EVT, sync); window.removeEventListener("storage", sync); };
+    return suscribirSesion(sync);
   }, []);
   return s;
 }
+
 export const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "U";

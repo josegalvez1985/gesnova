@@ -55,8 +55,8 @@ function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="text-sm text-muted-foreground">{BRAND.company}</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-[28px]">{hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"}, {(session?.name ?? BRAND.user).split(" ")[0]} 👋</h1>
+          <p className="text-sm text-muted-foreground">{session?.empresa ?? BRAND.company}</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-[28px]">{hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches"}, {(session?.nombre ?? BRAND.user).split(" ")[0]} 👋</h1>
           <p className="mt-1 text-sm text-muted-foreground">Tenés <b className="text-foreground">{pend.length} órdenes abiertas</b> y <b className="text-destructive">{late.length} atrasadas</b> hoy.</p>
         </div>
         <div className="inline-flex rounded-lg border bg-card p-1 text-xs font-medium">

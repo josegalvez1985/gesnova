@@ -1,56 +1,44 @@
 ---
 name: diagnosticar-error
-description: Diagnóstico sistemático de un error en este sistema — ubicar si está en el despliegue, la caché del navegador, el front, la red/CORS, ORDS o el paquete PL/SQL — antes de corregir. Usar cuando Jose diga "no funciona", "da error", "no se ve", "no guarda", "me saca del login" o pegue un mensaje ORA-/HTTP. Versión de este repo de debugging-systematic.
+description: Diagnóstico sistemático de un error en GESNOVA — ubicar si está en datos viejos de localStorage, en la ruta, en CrudPage, en el tipado, en el build o en el SSR de TanStack Start — antes de corregir. Usar cuando Jose diga "no funciona", "da error", "no se ve", "no guarda", "me saca del login", o pegue un error de consola, de tsc o del build.
 ---
 
 # Diagnosticar un error
 
-Primero ubicar la capa; después corregir. No proponer un arreglo sin evidencia de la causa.
-
-## 0. ¿Está desplegado lo que creemos?
-
-Antes que nada: el código del que hablamos, ¿llegó a producción?
-- `git log origin/main --oneline -5` y `gh run list --limit 5`: ¿se pusheó? ¿el run terminó
-  en verde?
-- ¿El `.sql` que el front necesita se corrió en APEX? (Solo Jose lo sabe: preguntar.)
-- Recarga forzada; la caché persistida de React Query puede servir datos con forma vieja
-  (¿hace falta subir `CACHE_BUSTER`?).
+Primero ubicar la capa y tener evidencia de la causa; después corregir.
 
 ## 1. Reproducir
 
-Pantalla, usuario (¿tiene permisos?), datos, pasos, celular/escritorio, sitio o APK.
-Pedir el mensaje exacto, el status HTTP y, si se puede, la pestaña Red de DevTools (en el APK,
-`chrome://inspect`, ver `APK.md`).
+Pedir: ruta, pasos, mensaje exacto (consola del navegador o terminal), ancho de pantalla,
+claro/oscuro. Si es posible, reproducirlo uno mismo (`npm run dev`, `npm test`,
+`npx tsc --noEmit`).
 
-## 2. Mapa de síntomas frecuentes
+## 2. Mapa de síntomas
 
-| Síntoma | Capa probable | Dónde mirar |
+| Síntoma | Causa probable | Dónde mirar |
 | --- | --- | --- |
-| "Token invalido o expirado" con un login recién hecho | ORDS | Falta `ORDS.DEFINE_PARAMETER` del header en ese handler |
-| 403 al guardar en pantalla nueva | Permisos | Página sin alta en Crear páginas o sin permisos en Roles de páginas |
-| 404 en un endpoint | Despliegue backend | El `.sql` no se corrió, o un re-run de `auth.sql` viejo borró handlers |
-| 405 en una ruta nueva (`POST modulo/accion`) | Despliegue backend | El `.sql` no se corrió: ORDS la toma como `modulo/:id`, que no tiene ese método (pasó con `facilitadores/firma-foto`, 25/11/2026) |
-| `Cannot read properties of undefined` al abrir una pantalla, sobre todo tras subir `CACHE_BUSTER` | Front | Se decide con `isLoading` en vez de esperar `data`: README → *Sesión y datos en el dispositivo* |
-| `[ERROR] PKG_… quedo INVALID` al correr un `.sql` | PL/SQL | `user_errors` que imprime el script; uno típico: un `BOOLEAN` dentro de un SQL |
-| Error de CORS solo en producción/APK | ORDS | Preflight `OPTIONS` del template; en dev pasa por el proxy y no se ve |
-| 500 genérico de ORDS | PL/SQL | Error no capturado; ver `backend/README.md` → *Si Auditoría responde el 500 genérico* |
-| 200 con `success:false` | `p_error` | `STATUS_LINE` después de `MIME_HEADER` |
-| ORA-12704 | SQL | `UNISTR` en un `UNION` sin `TO_CHAR` |
-| ORA-04084 | Trigger | Asigna `:NEW` en DELETE |
-| ORA-01400 en la PK | Tabla | Sin identity/trigger para el id |
-| Pantalla revienta tras un cambio de forma de datos | Caché | `CACHE_BUSTER` sin subir |
-| Página corrida de costado en celular | CSS | Grilla sin `grid-cols-1` de base |
-| Texto ilegible en oscuro sobre gradiente | Tema | `--primary-foreground` en vez de `--on-brand` |
-| Sitio no responde en www ni en github.io | DNS/Pages | `DESPLIEGUE.md` → *El bucle de redirecciones* |
-| El teléfono no cambia tras pushear | APK/caché | `README.md` → *Si pusheaste y el teléfono no cambia* |
+| Cambié `mock.ts` y no se ve | `localStorage` ya tiene la clave; el seed se ignora | `store.ts` → `read()`; borrar `gesnova:<clave>` |
+| Datos raros o campos faltantes tras cambiar columnas | Registros viejos guardados con la forma anterior | Igual que arriba |
+| Al abrir "Nuevo"/"Editar" la pantalla se rompe | `React.useRef`/`React.useEffect` sin importar `React` en `FormBody` | `CrudPage.tsx` ~219 (error conocido) |
+| Me saca al login / pantalla en blanco al cargar | `useSession()` devuelve `undefined` hasta hidratar; redirección en `__root.tsx` | `__root.tsx`, `auth.ts` |
+| Error de hidratación (SSR ≠ cliente) | Lectura de `localStorage`/`window`/`Date` durante el render en el servidor | Moverla a `useEffect` (como `useCollection`) |
+| Ruta nueva da 404 | `routeTree.gen.ts` no regenerado o `createFileRoute("/x")` no coincide con el nombre del archivo | Correr `npm run dev`; revisar el path |
+| La página no aparece en el menú | Falta en `nav.ts` | `src/components/app/nav.ts` |
+| Error TS "possibly undefined" al indexar | `noUncheckedIndexedAccess` | Manejar el `undefined`, no `!` a ciegas |
+| Error TS con prop opcional `undefined` | `exactOptionalPropertyTypes` | Omitir la prop en vez de pasar `undefined` |
+| Miles de errores `Delete ␍` en ESLint | CRLF en Windows sin `.gitattributes` | No es el bug; correr con `--rule "prettier/prettier: off"` |
+| Se ve mal en móvil / hay scroll horizontal | Ancho fijo, tabla sin `hidden md:block`, falta `min-w-0` | `RESPONSIVE.md` |
+| Colores ilegibles en oscuro | Color fijo en vez de token | `styles.css`, tokens |
+| Build falla en Nitro | Import de módulo servidor desde el cliente (`importProtection`) | `vite.config.ts`, archivos `*.server.ts` |
 
-## 3. Hipótesis y evidencia
+## 3. Aislar
 
-Listar hipótesis ordenadas por probabilidad, con la evidencia a favor y en contra de cada una
-y qué prueba (de solo lectura) la descarta. Leer el código de las dos puntas: `src/lib/<tabla>.ts`
-y el handler + paquete en `backend/<tabla>.sql`.
+- ¿Pasa en todas las pantallas de `CrudPage` o solo en una? → componente vs configuración.
+- ¿Pasa con `localStorage` limpio? → datos vs código.
+- ¿Pasa en `npm run build && npm run preview`? → dev vs producción.
+- `git log -p <archivo>` para ver cuándo cambió.
 
-## 4. Entregar
+## 4. Reportar
 
-Causa raíz (o la más probable, marcada como tal), evidencia, corrección propuesta y quién la
-hace (frontend, backend, Jose en APEX), y cómo verificar que quedó resuelto.
+Causa (con evidencia: archivo:línea y mensaje), corrección propuesta, qué otras pantallas
+afecta y cómo verificarlo. Si la causa no está confirmada, decirlo.
