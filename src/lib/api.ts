@@ -31,7 +31,7 @@ export interface LoginResponse { token: string; vence_en: string; usuario: Usuar
 export interface Sesion { token: string; vence_en: string; usuario: Usuario }
 
 // VITE_API_URL (en .env.development / .env.production) tiene prioridad sobre estos valores.
-const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? "https://api.gesnova.org/api" : "http://localhost:3000/api");
+const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? "https://gesnova-api.onrender.com/api" : "http://localhost:3000/api");
 const KEY = "gesnova:sesion";
 const EVT = "gesnova:sesion-change";
 const RUTAS_PUBLICAS = ["/auth/login", "/auth/registro", "/auth/logout", "/health", "/db/health"];
