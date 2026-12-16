@@ -26,3 +26,6 @@ export const NAV = [
     { title: "Configuración", to: "/configuracion", icon: Settings },
   ]},
 ] as const;
+
+/** Pantallas que el backend solo permite al Administrador (a los demás les da 403): no se muestran en el menú. */
+export const RUTAS_SOLO_ADMIN: readonly string[] = ["/usuarios"];

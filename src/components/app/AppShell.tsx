@@ -1,7 +1,7 @@
 import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronsLeft, Menu, MonitorDown, Moon, Sun, LogOut, User } from "lucide-react";
-import { NAV } from "./nav";
+import { NAV, RUTAS_SOLO_ADMIN } from "./nav";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -22,13 +22,14 @@ function Logo({ collapsed }: { collapsed?: boolean }) {
 function NavList({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const active = (to: string) => (to === "/" ? path === "/" : path.startsWith(to));
+  const esAdmin = useSession()?.rol === "Administrador";
   return (
     <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
       {NAV.map((g) => (
         <div key={g.label}>
           {!collapsed && <p className="mb-1.5 px-2.5 text-[10.5px] font-semibold uppercase tracking-wider text-sidebar-muted">{g.label}</p>}
           <ul className="space-y-0.5">
-            {g.items.map((it) => (
+            {g.items.filter((it) => esAdmin || !RUTAS_SOLO_ADMIN.includes(it.to)).map((it) => (
               <li key={it.to}>
                 <Link to={it.to} onClick={onNavigate} title={collapsed ? it.title : undefined}
                   className={cn("flex items-center gap-3 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",

@@ -37,8 +37,10 @@ Ingresá con tu **usuario o tu correo** y tu contraseña.
   administrador de tu empresa.
 - **Sesión vencida:** si la sesión caduca o se cierra desde otro lugar, vuelve a la pantalla de
   ingreso con el aviso "Sesión vencida". Ingresá de nuevo.
-- **Contraseña olvidada:** todavía no existe una forma de recuperarla ni de cambiarla desde la
-  aplicación. Consultá con quien administra GESNOVA en tu empresa.
+- **Contraseña olvidada:** todavía no existe una recuperación automática. Pedile a un
+  Administrador de tu empresa que te restablezca la contraseña (ver
+  [Usuarios y permisos](#usuarios-y-permisos)). Si recordás tu contraseña y solo querés cambiarla,
+  hacelo en Configuración.
 
 ## Cerrar sesión
 
@@ -222,24 +224,50 @@ Es la configuración de **tu empresa**.
   - Días de anticipación para alertas de mantenimiento (un número entero de 0 a 9999). El valor se
     guarda, pero hoy GESNOVA no envía avisos.
 
-Tocá **Guardar cambios**. Solo se envían los datos que modificaste.
+Tocá **Guardar cambios**. Solo se envían los datos que modificaste. Los datos de la empresa solo
+los puede cambiar un **Administrador**; el resto de los roles los ve en modo lectura.
 
-**Sugerencias y errores:** al pie de Configuración, y también en la pantalla de inicio de sesión,
-está **Enviar sugerencia o reportar un error**. Abre tu programa de correo con un mensaje listo
-para completar. Si no se abre, escribí a jose.jgalvez@gmail.com.
+**Cambiar mi contraseña:** disponible para todos los roles, incluido "Solo lectura". En el panel
+**Cambiar mi contraseña** ingresá tu contraseña actual, la nueva (entre 8 y 100 caracteres, con
+letras y números) y repetila. Al guardar aparece "Contraseña actualizada" y seguís con la sesión
+iniciada. Si te equivocás de contraseña actual muchas veces (5), el ingreso se bloquea por 15
+minutos. La contraseña nueva debe ser distinta de la actual.
+
+**Soporte:** en el panel **Soporte** de Configuración elegí el tipo (Error, Mejora o Mensaje) y
+tocá **Reportar por correo**: se abre tu aplicación de correo con un mensaje listo para completar
+(con la pantalla, tu usuario, tu empresa y tu navegador). En la pantalla de inicio de sesión está el
+enlace **Reportar un problema o sugerencia**. Si no se abre el correo, escribí a
+jose.jgalvez@gmail.com.
 
 ### Usuarios y permisos
 
-Todavía no se pueden dar de alta usuarios ni asignarles roles. La pantalla muestra tu usuario:
-nombre, usuario, correo, rol, y la empresa a la que pertenecés. Si tu rol aparece como "Sin rol
-asignado", consultá con quien administra GESNOVA.
+Esta pantalla es **solo para el Administrador**. Los demás roles no ven el ítem en el menú y, si
+entran por la dirección, aparece "No tenés permiso para ver esta pantalla" junto a los datos de su
+propio usuario. El rol "Solo lectura" puede mirar todas las pantallas pero no crear, editar ni
+borrar nada (sí puede cambiar su propia contraseña).
+
+El Administrador puede:
+
+- **Crear un usuario** con **Nuevo usuario**: nombre, usuario (3 a 50 caracteres, sin espacios ni
+  `@`), correo, rol y una **contraseña inicial** (8 a 100 caracteres, con letras y números).
+  Comunicale esa contraseña al usuario por un medio seguro: GESNOVA no envía correos. El usuario
+  puede cambiarla después desde Configuración. Si el usuario o el correo ya existen, aparece
+  "El usuario o el email ya está en uso".
+- **Editar** nombre, usuario, correo y rol. No podés cambiar tu propio rol.
+- **Suspender** a un usuario: no podrá ingresar y se cierran sus sesiones abiertas. **Reactivar**
+  le devuelve el acceso. No podés suspenderte a vos mismo.
+- **Restablecer la contraseña** de un usuario (también la tuya): definís una contraseña nueva, se
+  cierran sus sesiones abiertas y se la comunicás. Sirve también si el usuario la olvidó o si quedó
+  bloqueado por intentos fallidos.
+
+La lista muestra nombre, rol, estado (Activo o Suspendido), usuario, correo y último acceso
+("Nunca" si todavía no ingresó). Los usuarios no se pueden eliminar: se suspenden.
 
 ## Lo que todavía no está disponible
 
-- **Usuarios adicionales:** no se pueden invitar ni dar de alta personas desde la aplicación.
-- **Roles y permisos:** por ahora, cualquier usuario puede usar todas las pantallas. Los roles no
-  limitan nada todavía.
-- **Cambiar o recuperar la contraseña.**
+- **Recuperar la contraseña olvidada** por cuenta propia: hoy la restablece un Administrador.
+- **Invitaciones por correo:** el alta de usuarios no envía correos; la contraseña inicial se
+  comunica a mano.
 - **Notificaciones.**
 - **Buscador general:** usá el buscador de cada pantalla.
 - **Gastos:** no se pueden cargar, así que el gráfico de Reportes no los muestra.

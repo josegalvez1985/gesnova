@@ -19,8 +19,10 @@ Responder siempre en **español**. La interfaz usa **voseo rioplatense** ("Compl
   `src/lib/auth.ts` (valida con `GET /auth/yo` al cargar). Datos: `src/lib/queries.ts`
   (React Query).
 - Autenticación real: `/login` (usuario o correo) y `/registro` (crea empresa + usuario
-  Administrador). Pendientes: alta y roles de usuarios (`/usuarios` solo muestra el usuario
-  actual), permisos, cambio/recuperación de contraseña, notificaciones (no existen).
+  Administrador). `/usuarios` (solo Administrador: alta, edición, suspender/reactivar, restablecer
+  contraseña) y cambio de la propia clave en Configuración (`PATCH /auth/clave`). El backend exige
+  Administrador para `/usuarios` y `PATCH /empresa`, y bloquea toda escritura al rol "Solo lectura":
+  el front oculta esas acciones. Pendientes: recuperación de contraseña olvidada, notificaciones.
 - Multi-tenant: la empresa sale de la sesión en el backend. El front nunca envía `empresa_id`.
 - Despliegue: GitHub Pages con `.github/workflows/deploy-pages.yml` (en cada push a `main`:
   `npm run build:pages`). URL: `https://josegalvez1985.github.io/gesnova/`. Requiere

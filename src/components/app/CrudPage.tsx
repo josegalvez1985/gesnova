@@ -14,14 +14,19 @@ import { StatusBadge } from "./StatusBadge";
 import { armarCuerpo, inicial } from "@/lib/crud-body";
 import { mensajeError, useApiQuery, useRecurso, type Row } from "@/lib/queries";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/lib/auth";
+import { PasswordInput } from "./PasswordInput";
 
 export type { Row };
 
 /** Opciones de un select que vienen de otro endpoint (FK): se envía el `id` numérico. */
 export type OptionsFrom = { ruta: string; label: string | ((r: Row) => string) };
 
+/** Acción extra del menú de una fila (p. ej. Suspender). */
+export type Accion = { label: string; icon?: ReactNode; destructive?: boolean; onSelect: () => void };
+
 export type Field = {
-  key: string; label: string; type?: "text" | "number" | "email" | "date" | "select" | "textarea";
+  key: string; label: string; type?: "text" | "number" | "email" | "date" | "select" | "textarea" | "password";
   /** Opciones fijas de un select (deben coincidir con las del backend). */
   options?: string[];
   /** Opciones de un select desde la API (FK). */
@@ -35,6 +40,14 @@ export type Field = {
   defaultValue?: string;
   /** Texto de la opción vacía en un select opcional con `optionsFrom` (ej. "Sin asignar"). */
   emptyLabel?: string;
+  /** Solo se muestra y se envía al crear (p. ej. la contraseña inicial). */
+  soloAlta?: boolean;
+  /** Campo deshabilitado para esa fila (null = alta). */
+  deshabilitado?: (r: Row | null) => boolean;
+  /** Ayuda bajo el campo. */
+  hint?: string;
+  /** Validación extra con el valor ya recortado (en password, sin recortar). Devuelve el mensaje de error. */
+  validate?: (v: string) => string | undefined;
 };
 export type Column = { key: string; label: string; render?: (r: Row) => ReactNode; badge?: boolean; className?: string };
 
@@ -49,6 +62,10 @@ type Props = {
   derive?: (r: Row) => Row;
   /** Aviso extra en la confirmación de borrado (p. ej. borrado en cascada). */
   deleteWarning?: string;
+  /** Acciones extra en el menú de cada fila. */
+  rowActions?: (r: Row) => Accion[];
+  /** El recurso no tiene DELETE en la API: oculta "Eliminar". */
+  sinEliminar?: boolean;
 };
 
 const sel = "h-9 rounded-md border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 pointer-coarse:min-h-11 pointer-coarse:text-base";
@@ -64,6 +81,8 @@ export function CrudPage(p: Props) {
   const [editing, setEditing] = useState<Row | null | "new">(null);
   const [toDelete, setToDelete] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // El backend responde 403 a toda escritura del rol "Solo lectura": no se ofrece.
+  const puedeEscribir = useSession()?.rol !== "Solo lectura";
   const size = p.pageSize ?? 8;
   const nameKey = p.searchKeys[0] ?? "id";
   const firstCol = p.columns[0];
@@ -85,19 +104,27 @@ export function CrudPage(p: Props) {
   const hayDatos = items.length > 0;
 
   const cell = (r: Row, c: Column) => (c.render ? c.render(r) : c.badge && r[c.key] ? <StatusBadge value={String(r[c.key])} /> : show(r[c.key]));
-  const menu = (r: Row, mobile: boolean) => (
+  const menu = (r: Row, mobile: boolean) => {
+    const extras = p.rowActions?.(r) ?? [];
+    const puedeBorrar = puedeEscribir && !p.sinEliminar;
+    if (!p.onView && !puedeEscribir && !extras.length) return null;
+    return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn("rounded-md text-muted-foreground hover:bg-muted pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:inline-flex pointer-coarse:items-center pointer-coarse:justify-center", ring, mobile ? "p-2" : "p-1.5")} aria-label={`Acciones de ${show(r[nameKey])}`}>
         <MoreHorizontal className={mobile ? "size-5" : "size-4"} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {p.onView && <DropdownMenuItem onClick={() => p.onView?.(r)}><Eye className="size-4" /> Ver detalle</DropdownMenuItem>}
-        <DropdownMenuItem onClick={() => setEditing(r)}><Pencil className="size-4" /> Editar</DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setToDelete(r)}><Trash2 className="size-4" /> Eliminar</DropdownMenuItem>
+        {puedeEscribir && <DropdownMenuItem onClick={() => setEditing(r)}><Pencil className="size-4" /> Editar</DropdownMenuItem>}
+        {extras.map((a) => (
+          <DropdownMenuItem key={a.label} className={a.destructive ? "text-destructive focus:text-destructive" : undefined} onClick={a.onSelect}>{a.icon} {a.label}</DropdownMenuItem>
+        ))}
+        {puedeBorrar && <DropdownMenuSeparator />}
+        {puedeBorrar && <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setToDelete(r)}><Trash2 className="size-4" /> Eliminar</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
-  );
+    );
+  };
 
   const confirmarBorrado = async () => {
     if (!toDelete) return;
@@ -116,7 +143,7 @@ export function CrudPage(p: Props) {
   return (
     <div>
       <PageHeader title={p.title} description={p.description}
-        actions={<Button onClick={() => setEditing("new")}><Plus className="size-4" /> Nuevo {p.entity}</Button>} />
+        actions={puedeEscribir ? <Button onClick={() => setEditing("new")}><Plus className="size-4" /> Nuevo {p.entity}</Button> : undefined} />
       {p.extra}
       <div className="panel overflow-hidden">
         <div className="flex flex-col gap-2 border-b p-3 sm:flex-row sm:items-center">
@@ -167,7 +194,7 @@ export function CrudPage(p: Props) {
                   {!shown.length && (
                     <tr><td colSpan={p.columns.length + 1} className="py-16 text-center text-muted-foreground">
                       <Inbox className="mx-auto mb-2 size-8 opacity-40" aria-hidden="true" />
-                      {!hayDatos ? <>Todavía no hay registros. Creá el primero con “Nuevo {p.entity}”. <Button variant="link" onClick={() => setEditing("new")}>Crear el primero</Button></> : <>No hay coincidencias. Probá otros filtros. <Button variant="link" onClick={() => { setQ(""); setFilter("Todos"); }}>Limpiar filtros</Button></>}
+                      {!hayDatos ? <>Todavía no hay registros. {puedeEscribir ? <>Creá el primero con “Nuevo {p.entity}”. <Button variant="link" onClick={() => setEditing("new")}>Crear el primero</Button></> : null}</> : <>No hay coincidencias. Probá otros filtros. <Button variant="link" onClick={() => { setQ(""); setFilter("Todos"); }}>Limpiar filtros</Button></>}
                     </td></tr>
                   )}
                 </tbody>
@@ -192,8 +219,8 @@ export function CrudPage(p: Props) {
                 <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
                   <Inbox className="size-8 opacity-40" aria-hidden="true" />
                   {!hayDatos ? <>
-                    <p>Todavía no hay registros. Creá el primero.</p>
-                    <Button size="sm" onClick={() => setEditing("new")}>Crear el primero</Button>
+                    <p>Todavía no hay registros.{puedeEscribir ? " Creá el primero." : ""}</p>
+                    {puedeEscribir && <Button size="sm" onClick={() => setEditing("new")}>Crear el primero</Button>}
                   </> : <>
                     <p>No hay coincidencias. Probá otros filtros.</p>
                     <Button size="sm" variant="outline" onClick={() => { setQ(""); setFilter("Todos"); }}>Limpiar filtros</Button>
@@ -261,7 +288,8 @@ export function EntityForm({ open, initial, fields, entity, onClose, onSave }: {
   );
 }
 
-function FormBody({ initial, fields, entity, onClose, onSave }: Omit<Parameters<typeof EntityForm>[0], "open">) {
+function FormBody({ initial, fields: todos, entity, onClose, onSave }: Omit<Parameters<typeof EntityForm>[0], "open">) {
+  const fields = useMemo(() => todos.filter((f) => !(initial && f.soloAlta)), [todos, initial]);
   const [data, setData] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.key, inicial(f, initial)])));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -272,10 +300,12 @@ function FormBody({ initial, fields, entity, onClose, onSave }: Omit<Parameters<
     e.preventDefault();
     const errs: Record<string, string> = {};
     fields.forEach((f) => {
-      const v = (data[f.key] ?? "").trim();
+      // Las contraseñas no se recortan: los espacios cuentan.
+      const v = f.type === "password" ? (data[f.key] ?? "") : (data[f.key] ?? "").trim();
       if (f.required && !v) errs[f.key] = "Este campo es obligatorio";
       else if (f.type === "email" && v && !/^\S+@\S+\.\S+$/.test(v)) errs[f.key] = "Email inválido";
       else if (f.type === "number" && v && !(f.integer ? /^\d+$/ : /^\d+([.,]\d{1,2})?$/).test(v)) errs[f.key] = f.integer ? "Debe ser un número entero, sin signo" : "Debe ser un número positivo con hasta 2 decimales";
+      else if (f.validate && v) { const m = f.validate(v); if (m) errs[f.key] = m; }
     });
     setErrors(errs);
     setFormError(null);
@@ -309,19 +339,23 @@ function FormBody({ initial, fields, entity, onClose, onSave }: Omit<Parameters<
         <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
           {fields.map((f) => {
             const err = errors[f.key];
-            const desc = err ? `${id(f.key)}-error` : undefined;
+            const desc = err ? `${id(f.key)}-error` : f.hint ? `${id(f.key)}-hint` : undefined;
+            const off = f.deshabilitado?.(initial) ?? false;
             return (
               <div key={f.key} className={cn("space-y-1.5", (f.full || f.type === "textarea") && "sm:col-span-2")}>
                 <Label htmlFor={id(f.key)}>{f.label}{f.required && <span className="text-destructive"> *</span>}</Label>
                 {f.type === "select" ? (
-                  <SelectInput f={f} id={id(f.key)} value={data[f.key] ?? ""} onChange={(v) => set(f.key, v)} invalid={!!err} describedBy={desc} />
+                  <SelectInput f={f} id={id(f.key)} value={data[f.key] ?? ""} onChange={(v) => set(f.key, v)} invalid={!!err} describedBy={desc} disabled={off} />
+                ) : f.type === "password" ? (
+                  <PasswordInput id={id(f.key)} value={data[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} autoComplete="new-password" aria-invalid={!!err} aria-describedby={desc} aria-required={f.required} />
                 ) : f.type === "textarea" ? (
                   <Textarea id={id(f.key)} value={data[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} aria-invalid={!!err} aria-describedby={desc} aria-required={f.required} />
                 ) : (
                   <Input id={id(f.key)} type={f.type === "number" ? "text" : f.type ?? "text"} inputMode={f.type === "number" ? "decimal" : undefined}
-                    value={data[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} aria-invalid={!!err} aria-describedby={desc} aria-required={f.required}
+                    value={data[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} aria-invalid={!!err} aria-describedby={desc} aria-required={f.required} disabled={off}
                     className={cn("pointer-coarse:min-h-11", err && "border-destructive focus-visible:ring-destructive/30")} />
                 )}
+                {f.hint && !err && <p id={`${id(f.key)}-hint`} className="text-xs text-muted-foreground">{f.hint}</p>}
                 {err && <p id={`${id(f.key)}-error`} className="text-xs text-destructive">{err}</p>}
               </div>
             );
@@ -337,27 +371,27 @@ function FormBody({ initial, fields, entity, onClose, onSave }: Omit<Parameters<
   );
 }
 
-function SelectInput({ f, id, value, onChange, invalid, describedBy }: {
-  f: Field; id: string; value: string; onChange: (v: string) => void; invalid: boolean; describedBy: string | undefined;
+function SelectInput({ f, id, value, onChange, invalid, describedBy, disabled }: {
+  f: Field; id: string; value: string; onChange: (v: string) => void; invalid: boolean; describedBy: string | undefined; disabled: boolean;
 }) {
   const cls = cn(sel, "w-full", invalid && "border-destructive");
-  if (f.optionsFrom) return <FkSelect f={f} from={f.optionsFrom} id={id} value={value} onChange={onChange} className={cls} invalid={invalid} describedBy={describedBy} />;
+  if (f.optionsFrom) return <FkSelect f={f} from={f.optionsFrom} id={id} value={value} onChange={onChange} className={cls} invalid={invalid} describedBy={describedBy} disabled={disabled} />;
   return (
-    <select id={id} className={cls} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={invalid} aria-describedby={describedBy} aria-required={f.required}>
+    <select id={id} className={cls} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} aria-invalid={invalid} aria-describedby={describedBy} aria-required={f.required}>
       {(f.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
   );
 }
 
-function FkSelect({ f, from, id, value, onChange, className, invalid, describedBy }: {
-  f: Field; from: OptionsFrom; id: string; value: string; onChange: (v: string) => void; className: string; invalid: boolean; describedBy: string | undefined;
+function FkSelect({ f, from, id, value, onChange, className, invalid, describedBy, disabled }: {
+  f: Field; from: OptionsFrom; id: string; value: string; onChange: (v: string) => void; className: string; invalid: boolean; describedBy: string | undefined; disabled: boolean;
 }) {
   const q = useApiQuery<Row[]>(from.ruta);
   const label = (r: Row) => (typeof from.label === "function" ? from.label(r) : show(r[from.label]));
   const lista = q.data ?? [];
   return (
     <>
-      <select id={id} className={className} value={value} onChange={(e) => onChange(e.target.value)} disabled={q.isPending} aria-invalid={invalid} aria-describedby={describedBy} aria-required={f.required}>
+      <select id={id} className={className} value={value} onChange={(e) => onChange(e.target.value)} disabled={q.isPending || disabled} aria-invalid={invalid} aria-describedby={describedBy} aria-required={f.required}>
         <option value="">{q.isPending ? "Cargando…" : f.emptyLabel ?? "Elegí una opción…"}</option>
         {lista.map((r) => <option key={r.id} value={String(r.id)}>{label(r)}</option>)}
         {/* El valor actual puede no estar en la lista (p. ej. mientras recarga): se conserva para no perderlo al editar */}

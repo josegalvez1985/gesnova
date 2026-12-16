@@ -216,11 +216,44 @@ Requiere la tabla `gesnova.contadores` en Neon (sin ella, las altas dan 500).
 - [ ] La búsqueda por código en Inventario y Equipos funciona, y el selector de equipos en
       Mantenimiento muestra "nombre · código".
 
-### Sugerencias y errores (prueba manual)
+### Usuarios y cambio de contraseña (prueba manual)
 
-- [ ] En el login y en Configuración, **Enviar sugerencia o reportar un error** abre el programa de
-      correo con destinatario, asunto y un cuerpo con usuario, empresa (si hay sesión), pantalla y
-      navegador.
+Requiere el backend con `/usuarios` y `PATCH /auth/clave` desplegado (o local).
+
+- [ ] **Crear técnico:** como Administrador, en Usuarios, **Nuevo usuario** con contraseña
+      `Gesnova2026` y rol Técnico. Aparece en la lista como Activo, con último acceso "Nunca".
+- [ ] **Entrar como él** (otro navegador o ventana privada). En el menú no aparece "Usuarios y
+      permisos"; entrando por `/usuarios` se ve "No tenés permiso para ver esta pantalla".
+- [ ] **Cambiar la clave:** Configuración → Cambiar mi contraseña. Aparece "Contraseña
+      actualizada", el formulario se limpia y la sesión sigue abierta.
+- [ ] **Sesión en otro navegador:** con ese mismo usuario abierto en un segundo navegador, la
+      siguiente acción allí vuelve al ingreso (el cambio de clave cierra las demás sesiones).
+- [ ] **Clave actual incorrecta:** error en el campo, sin cerrar la sesión. 5 intentos: mensaje de
+      bloqueo de 15 minutos en el formulario (la sesión sigue).
+- [ ] **Misma clave:** "La nueva clave debe ser distinta de la actual". Clave sin números o de menos
+      de 8: error de validación. Confirmación distinta: error local, no se llama a la API.
+- [ ] **Restablecer:** como Administrador, **Restablecer contraseña** del técnico: toast
+      "Contraseña restablecida. Comunicásela al usuario."; sus sesiones caen y entra con la nueva.
+- [ ] **Suspender / Reactivar:** Suspender pide confirmación; el técnico no puede ingresar
+      ("Tu cuenta está suspendida") y su sesión abierta cae. Reactivar le devuelve el acceso.
+- [ ] **Administrador sobre sí mismo:** el rol está deshabilitado en su edición y no aparece
+      "Suspender" en su fila; sí puede restablecer su propia clave. Si cambia su nombre, el header
+      se actualiza.
+- [ ] **Solo lectura:** crear un usuario con ese rol. No ve Usuarios; en las demás pantallas no
+      aparecen "Nuevo", "Editar" ni "Eliminar"; en Configuración los datos de la empresa están en
+      lectura sin **Guardar**; pero **Cambiar mi contraseña** funciona.
+- [ ] **Duplicado:** crear otro usuario con el mismo usuario o correo: "El usuario o el email ya
+      está en uso" (409) y el formulario sigue abierto.
+- [ ] 360 / 768 / 1920 px, claro y oscuro, teclado (Tab, Esc en los diálogos) en la lista y en los
+      diálogos de Restablecer y Suspender.
+
+### Soporte por correo (prueba manual)
+
+- [ ] En el login, **Reportar un problema o sugerencia** abre el correo con asunto
+      `[Gesnova] Mensaje` y cuerpo con "Usuario: (sin iniciar sesión)".
+- [ ] En Configuración → Soporte, elegir Error / Mejora / Mensaje y **Reportar por correo**: el
+      asunto es `[Gesnova] <tipo>` y el cuerpo trae pantalla, usuario, empresa y navegador. La
+      dirección se puede seleccionar como texto.
 
 ### Instalación y PWA (prueba manual)
 

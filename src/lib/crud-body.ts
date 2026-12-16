@@ -13,7 +13,9 @@ const convertir = (f: Field, v: string): unknown =>
 export function armarCuerpo(fields: Field[], data: Record<string, string>, row: Row | null): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   for (const f of fields) {
-    const v = (data[f.key] ?? "").trim();
+    if (row && f.soloAlta) continue;
+    // Las contraseñas no se recortan.
+    const v = f.type === "password" ? (data[f.key] ?? "") : (data[f.key] ?? "").trim();
     if (row && v === inicial(f, row)) continue;
     if (v === "") { if (row && f.nullable) body[f.key] = null; continue; }
     body[f.key] = convertir(f, v);
