@@ -6,9 +6,19 @@ description: Convenciones del modelo de datos de GESNOVA — los scripts databas
 # Base de datos
 
 Documentación: `docs/base-de-datos.md` (decisiones), `DATABASE_AUDIT.md` (rutas ↔ tablas),
-`MULTITENANT_VERIFICACION.md` (aislamiento). El backend todavía no está elegido; la
-propuesta vigente es Firebase Data Connect sobre PostgreSQL
-(`FIREBASE_DATACONNECT_SETUP.md`).
+`MULTITENANT_VERIFICACION.md` (aislamiento). El backend es
+NestJS + PostgreSQL (Neon), en el repo `gesnova-nestjs-rest`.
+
+## Estado real (16/12/2026)
+
+- La base real está en Neon y la administra el backend. Los scripts de `database/` son el diseño
+  de referencia: no reflejan lo que hay en Neon de forma automática.
+- Cambios de esquema pendientes de aprobar (los coordina el database-architect con Jose):
+  `usuarios.rol_id` admite NULL (D16), `usuarios.cambiar_clave` (D17), `empresas.ot_ultimo_numero`
+  (guía 4.9) y la zona horaria de la empresa en vistas y trigger (D15). Lista completa en
+  `docs/guia-backend-cruds.md`, sección 7 (pendiente 17).
+- La rama `respaldo-neon` (local y remota) tiene scripts más nuevos que `main` según Jose. No
+  está integrada; no revisada en esta skill.
 
 ## Reglas
 
@@ -32,11 +42,13 @@ propuesta vigente es Firebase Data Connect sobre PostgreSQL
 3. **Nombres.** Tablas en plural snake_case; `pk_<tabla>`, `fk_<tabla>_<ref>`,
    `uq_<tabla>_<cols>`, `ck_<tabla>_<col>`, `ix_<tabla>_<col>`.
 4. **Un índice por cada FK** (ninguno de los dos motores los crea solos).
-5. **Estados con `CHECK`** con los valores exactos del front (`mock.ts`, `filterOptions`,
-   `options` de los `select`), con tildes y mayúsculas iguales.
+5. **Estados con `CHECK`** con los valores exactos del front (`filterOptions` y `options` de
+   las rutas en `src/routes/`, y las listas fijas como `CATEGORIAS` de inventario), con tildes y
+   mayúsculas iguales. El backend valida contra la misma lista.
 6. **Calculado = vista**, no columna escrita a mano ("stock bajo", "vencido", "órdenes
    activas").
-7. **Contraseñas** solo como hash (`PASSWORD_HASH`, `PROVISORIA_HASH`); nunca en claro.
+7. **Contraseñas** solo como hash; nunca en claro. La clave provisoria se guarda en
+   `PASSWORD_HASH` (decisión D17); `PROVISORIA_HASH` queda sin uso previsto.
 8. **Verificación final.** Cada script termina con una consulta que cuenta tablas, vistas,
    PK, FK e índices. Si cambia el modelo, actualizar los números esperados en el
    encabezado del script, en esa consulta y en `docs/base-de-datos.md` (hoy: 18 tablas,
@@ -44,7 +56,7 @@ propuesta vigente es Firebase Data Connect sobre PostgreSQL
 
 ## Lo que no se hace desde acá
 
-- Ejecutar los scripts contra una base real o contra Firebase. Se revisan leyendo; Jose los
+- Ejecutar los scripts contra Neon ni contra ninguna base real. Se revisan leyendo; Jose los
   corre y comparte la salida.
 - Borrar o renombrar columnas sin plan de migración (cuando haya datos reales).
 

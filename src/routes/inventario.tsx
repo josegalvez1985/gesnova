@@ -34,7 +34,6 @@ function InventarioPage() {
         { key: "alerta", label: "Alerta", badge: true },
       ]}
       fields={[
-        { key: "codigo", label: "Código", required: true },
         { key: "descripcion", label: "Descripción", required: true, full: true },
         { key: "categoria", label: "Categoría", type: "select", options: CATEGORIAS },
         { key: "stock", label: "Stock actual", type: "number", required: true },

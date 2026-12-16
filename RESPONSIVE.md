@@ -63,7 +63,7 @@ Bajo `md` (768px), las tablas se convierten automáticamente en tarjetas de cole
 - ✅ Densidad adaptada al espacio disponible
 
 **Dónde cambiar:**
-- `src/components/app/CrudPage.tsx` — línea ~72-115 (tabla/tarjetas)
+- `src/components/app/CrudPage.tsx` — componente `CrudPage` (tabla en `md:`, tarjetas bajo `md`)
 
 ### 3. Diálogos móvil-aware
 
@@ -87,7 +87,7 @@ Formularios con estructura fija: cabecera, cuerpo scrollable, pie (Guardar siemp
 - Resultado: diálogo siempre cabe sin scroll en pantalla
 
 **Dónde cambiar:**
-- `src/components/app/CrudPage.tsx` — línea ~145-220 (EntityForm)
+- `src/components/app/CrudPage.tsx` — `EntityForm` (diálogo de alta y edición); `InstalarApp.tsx` (diálogo de iOS)
 
 ### 4. Padding escalado
 
@@ -121,6 +121,25 @@ Filtros en fila, con wrap automático:
 ```
 
 **En móvil:** botones se apilan si no caben; sin scroll horizontal.
+
+### 6. Pantallas de acceso (login y registro)
+
+- Layout dividido (`src/components/app/AuthLayout.tsx`): el panel de marca se oculta por debajo
+  de `lg`; en móvil solo queda el formulario, centrado, con `px-4`.
+- Los campos usan `h-10` y `pointer-coarse:min-h-11`; los selects nativos usan
+  `pointer-coarse:text-base` para que iOS no haga zoom al enfocarlos.
+- Registro: el formulario ocupa `max-w-lg` y los campos van en `sm:grid-cols-2`; nombre de
+  empresa y contraseña ocupan las dos columnas (`sm:col-span-2`).
+- El botón **Instalar app** de login ocupa el ancho completo (`w-full`).
+
+### 7. Estados de carga, error y vacío en listas
+
+- `CrudPage` muestra skeleton mientras carga, un bloque con **Reintentar** si la API falla, y un
+  mensaje que dice qué hacer cuando no hay registros. En móvil, el estado vacío también se muestra
+  como bloque centrado (no como fila de tabla).
+- Dashboard y Reportes conservan los datos anteriores mientras cargan el nuevo período
+  (`keepPreviousData`) y los atenúan con `opacity-60`. El Calendario conserva el mes anterior
+  mientras carga el nuevo (`keepPreviousData`, sin atenuado).
 
 ## Checklist para nuevas pantallas
 

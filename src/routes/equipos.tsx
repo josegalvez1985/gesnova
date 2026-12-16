@@ -20,7 +20,6 @@ export const Route = createFileRoute("/equipos")({
         { key: "estado", label: "Estado", badge: true },
       ]}
       fields={[
-        { key: "codigo", label: "Código", required: true },
         { key: "nombre", label: "Nombre del equipo", required: true },
         { key: "categoria_id", label: "Categoría", type: "select", required: true, optionsFrom: { ruta: "/categorias", label: "nombre" } },
         { key: "cliente_id", label: "Cliente", type: "select", required: true, optionsFrom: { ruta: "/clientes", label: "nombre" } },

@@ -1,7 +1,13 @@
 # 📊 Auditoría: Schema SQL vs Front
 
 **Fecha:** 26 de noviembre de 2026  
-**Status:** ✅ Schema SQL cubre TODO el frontend
+**Actualizado:** 16 de diciembre de 2026
+
+> **Estado (16/12/2026):** documento histórico. Desde entonces el backend es NestJS sobre
+> PostgreSQL en Neon, y el front consume su API. El mapeo de rutas sigue siendo una referencia; las
+> filas corregidas abajo reflejan el estado real. Las secciones "Plan", "Decisión: ¿PostgreSQL o
+> Supabase?" y el checklist de BD real están superadas: no se usa Supabase ni `src/server.ts` para
+> la API.
 
 ---
 
@@ -11,21 +17,25 @@
 
 | Ruta Frontend | Tabla SQL | Campos | Status |
 |---|---|---|---|
-| **login.tsx** | `usuarios` + `sesiones` | user_id, rol_id, password, token | ✅ Completo |
+| **login.tsx** | `usuarios` + `sesiones` | usuario, clave, token (`X-Gesnova-Token`) | ✅ Completo |
+| **registro.tsx** | `empresas` + `usuarios` (Administrador) + `roles` | `POST /auth/registro` | ✅ Completo |
+| **index.tsx** (Dashboard) | Vistas `v_ordenes`, `v_mantenimientos`, `v_tecnicos` + `bitacora`, `actividades`, `clientes`, `ordenes_trabajo` | `GET /dashboard` | ✅ Completo |
+| **calendario.tsx** | `v_calendario` | `GET /calendario?desde=&hasta=` | ✅ Completo |
 | **clientes.tsx** | `clientes` | nombre, contacto, email, teléfono, ciudad, tipo, estado | ✅ Completo |
 | **ordenes.index.tsx** | `ordenes_trabajo` | numero, cliente_id, tecnico_id, estado, prioridad, monto | ✅ Completo |
 | **ordenes.$id.tsx** | `ordenes_trabajo` + FK | descripción, fecha_apertura, fecha_prevista, fecha_cierre | ✅ Completo |
 | **técnicos.tsx** | `tecnicos` | nombre, email, rendimiento, estado, categoria | ✅ Completo |
 | **equipos.tsx** | `equipos` | codigo, nombre, marca, modelo, serie, cliente_id, estado | ✅ Completo |
 | **mantenimiento.tsx** | `mantenimientos` | equipo_id, frecuencia, fecha_proximo, fecha_ultimo, estado | ✅ Completo |
-| **productos.tsx** | `productos` | codigo, descripcion, stock, minimo, precio, categoria | ✅ Completo |
+| **productos.tsx** | — (placeholder) | Sin datos: enlaza a Inventario | ⏳ Pantalla en construcción |
+| **inventario.tsx** (`/productos`) | `productos` + `v_inventario` | codigo, descripcion, stock, minimo, precio, categoria, alerta | ✅ Completo |
 | **servicios.tsx** | `servicios` | nombre, descripcion, duracion, precio, categoria, estado | ✅ Completo |
 | **proveedores.tsx** | `proveedores` | nombre, contacto, telefono, email, categoria, estado | ✅ Completo |
 | **actividades.tsx** | `actividades` | titulo, tipo, fecha, tecnico_id, estado | ✅ Completo |
-| **usuarios.tsx** | `usuarios` | nombre, email, rol_id, estado, ultimo_acceso | ✅ Completo |
-| **empresas.tsx** | `empresas` | nombre_comercial, ruc, telefono, email, moneda, zona | ✅ Completo |
-| **configuracion.tsx** | `usuarios` + `roles` | email, password, rol (perfil usuario) | ✅ Completo |
-| **reportes.tsx** | `ordenes_trabajo` + `productos` | estados, ingresos, gastos (calculados) | ✅ Completo |
+| **usuarios.tsx** | `usuarios` | — | ⏳ Sin funcionalidad: solo muestra el usuario actual. Alta y roles pendientes (no hay endpoints) |
+| **empresas.tsx** (`/sucursales`) | `sucursales` | nombre, ciudad, direccion, empleados, estado (el responsable aparece en la lista, pero no hay campo en el formulario) | ✅ Completo |
+| **configuracion.tsx** (`GET/PATCH /empresa`) | `empresas` | nombre_comercial, razon_social, ruc, telefono, email, direccion, moneda, zona_horaria, prefijo_ot, dias_alerta | ✅ Completo |
+| **reportes.tsx** | Vistas y `ordenes_trabajo`, `v_tecnicos`, `servicios` (`GET /reportes`) | KPIs, ingresos por mes, órdenes por estado, carga por técnico | ✅ Completo (gastos: sin tabla de carga) |
 
 ---
 
@@ -33,12 +43,12 @@
 
 | Tabla | Propósito | Uso | Status |
 |---|---|---|---|
-| **roles** | RBAC (Administrador, Supervisor, Técnico, etc.) | Permisos por página | ⏳ Implementar |
-| **categorias** | Tipos de servicios/equipos/productos | Clasificación | ✅ Usada |
-| **sucursales** | Multi-sucursal | No visible en front | ✅ Schema listo |
-| **notificaciones** | Alertas del sistema | Demo en header | ✅ Pronto |
-| **bitacora** | Auditoría de cambios | Logging de acciones | ✅ Schema listo |
-| **gastos** | Desglose de costos | Para reportes | ✅ Pronto |
+| **roles** | RBAC (Administrador, Supervisor, Técnico, etc.) | `GET /roles` (solo lectura). Los permisos por rol no están implementados | ⏳ Permisos pendientes |
+| **categorias** | Tipos de servicios/equipos/productos/especialidades | `GET /categorias` (solo lectura); no hay pantalla ni endpoint de alta | ✅ Usada en selects |
+| **sucursales** | Multi-sucursal | Pantalla "Empresas y sucursales" (`/empresas` → `/sucursales`) | ✅ Usada |
+| **notificaciones** | Alertas del sistema | No hay endpoint ni pantalla (la campana muestra "Sin notificaciones") | ⏳ Pendiente |
+| **bitacora** | Historial de acciones | El backend la escribe desde sus servicios (`common/bitacora.ts`: clientes, equipos, productos, órdenes, mantenimientos, auth); se lee en "Actividad reciente" del dashboard. Qué eventos exactos cubre: no verificado en esta revisión | ✅ En backend |
+| **gastos** | Desglose de costos | No hay endpoint en el backend ni pantalla de carga | ⏳ Pendiente |
 
 ---
 
@@ -101,7 +111,7 @@ ordenes               | ordenes_trabajo     | ✅ 1:1
 
 ---
 
-## Plan: Pasar de Mock a BD Real
+## Plan: Pasar de Mock a BD Real (superado, histórico)
 
 ### Fase 1: Setup SQL (Hoy)
 ```bash
@@ -140,7 +150,10 @@ Implementar password hashing, tokens, permisos por rol
 
 ---
 
-## Decisión: ¿PostgreSQL o Supabase?
+## Decisión: ¿PostgreSQL o Supabase? (superada)
+
+Se eligió PostgreSQL en Neon, con backend NestJS (`gesnova-nestjs-rest`). Lo de abajo queda como
+registro de la evaluación.
 
 ### PostgreSQL Local
 ✅ Control total  
@@ -174,10 +187,8 @@ Implementar password hashing, tokens, permisos por rol
 
 ## Checklist para comenzar BD real
 
-- [ ] Decidir PostgreSQL vs Supabase
-- [ ] Setup inicial (crear DB, cargar schema)
-- [ ] Crear `/src/lib/db.ts` (pool de conexiones)
-- [ ] Generar tipos TypeScript desde schema (Prisma/Drizzle)
-- [ ] Crear endpoints CRUD básicos en `src/server.ts`
-- [ ] Reemplazar `src/data/mock.ts` por React Query
+- [x] Decidir PostgreSQL vs Supabase (PostgreSQL en Neon)
+- [x] Reemplazar `src/data/mock.ts` por React Query (hecho: `mock.ts` se borró; datos vía `src/lib/queries.ts`)
+- [ ] Setup inicial (crear DB, cargar schema) — lo administra el backend
+- [ ] Endpoints CRUD: en el backend `gesnova-nestjs-rest`, no en `src/server.ts`
 - [ ] Testing contra BD real

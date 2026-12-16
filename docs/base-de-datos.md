@@ -1,11 +1,17 @@
 # GESNOVA: modelo de base de datos
 
-Diseño de la base de datos, derivado de las pantallas y formularios del frontend: 18 tablas y 6 vistas. El funcionamiento previsto del login está en [MANUAL_USUARIO.md](../MANUAL_USUARIO.md). Hay dos scripts equivalentes; se ejecuta solo el del motor elegido:
+Diseño de la base de datos, derivado de las pantallas y formularios del frontend: 18 tablas y 6 vistas. La base real es PostgreSQL en Neon y la administra el backend (`gesnova-nestjs-rest`); los scripts de este repo son el diseño de referencia, y hay cambios de esquema pendientes de aprobar (ver `docs/guia-backend-cruds.md`, sección 7). Qué hace cada pantalla está en [MANUAL_USUARIO.md](../MANUAL_USUARIO.md). Hay dos scripts equivalentes; se ejecuta solo el del motor elegido:
 
 - Oracle 12c o superior: [database/gesnova_oracle.sql](../database/gesnova_oracle.sql)
 - PostgreSQL 11 o superior: [database/gesnova_postgres.sql](../database/gesnova_postgres.sql)
 
+El repo tiene además una rama `respaldo-neon` (local y remota). Según Jose, sus scripts SQL son más
+nuevos que los de `main`; no está integrada en `main` y su contenido no se revisó en esta documentación.
+
 ## 1. Cómo ejecutar en el servidor
+
+Estas instrucciones son para una base nueva. La base real ya existe en Neon y la administra el backend:
+no ejecutar estos scripts contra ella sin aprobación de Jose.
 
 Copiar el archivo al servidor y ejecutarlo. Ambos se detienen ante el primer error y terminan mostrando una comprobación que, en un esquema vacío, debe dar 18 tablas, 6 vistas, 18 PK, 30 FK y 28 índices.
 
@@ -36,11 +42,11 @@ psql -d gesnova -v ON_ERROR_STOP=1 -f gesnova_postgres.sql
 | Categorías | Tabla `CATEGORIAS` compartida | La misma lista se repite en técnicos, servicios, equipos y proveedores. |
 | Datos calculados | Vistas (sección 4) | "Órdenes activas", "Stock bajo" y "Vencido" se calculan, no se escriben a mano. |
 | Índices en FK | Un índice por cada FK | Oracle y PostgreSQL no los crean solos; sin ellos, las uniones y los borrados en la tabla padre son lentos, y en Oracle además hay bloqueos. |
-| Contraseñas | `PASSWORD_HASH` y `PROVISORIA_HASH` por separado | Nunca se guarda la contraseña en claro; el hash lo genera el backend. Al estar separadas, pedir una provisoria no invalida la contraseña vigente. |
+| Contraseñas | `PASSWORD_HASH` y `PROVISORIA_HASH` por separado (diseño original) | Nunca se guarda la contraseña en claro; el hash lo genera el backend. **Cambio decidido el 16/12/2026** (guía, D17): la clave provisoria se guarda en `PASSWORD_HASH`, como el registro, y `PROVISORIA_HASH` / `PROVISORIA_VENCE_EN` quedan sin uso previsto (pendiente de aprobar, ver abajo). |
 | Usuario y email | Ambos únicos en todo el sistema, sin distinguir mayúsculas | El login acepta cualquiera de los dos, sin indicar empresa. El usuario no admite `@`, para distinguirlo de un correo. |
 | Sesiones | Tabla `SESIONES`, con el hash del token | Permite cerrar las sesiones de un usuario desde el servidor. Una filtración de la tabla no expone tokens utilizables. |
 
-**Reglas de borrado.** Por defecto la base impide borrar un registro que tenga otros asociados: no se puede eliminar un cliente con órdenes o equipos, y el frontend deberá mostrar ese error. Las excepciones están en la sección 5.
+**Reglas de borrado.** Por defecto la base impide borrar un registro que tenga otros asociados: no se puede eliminar un cliente con órdenes o equipos. El backend responde 409 con un mensaje que dice qué hacer, y el front lo muestra tal cual. Las excepciones están en la sección 5.
 
 **Campos que cambian respecto del frontend:**
 
@@ -90,7 +96,7 @@ erDiagram
 | `EMPRESAS` | Datos de la empresa y preferencias | Configuración |
 | `ROLES` | Administrador, Supervisor, Técnico, Administrativo, Solo lectura | Usuarios |
 | `CATEGORIAS` | Especialidades y rubros | Técnicos, Servicios, Equipos, Proveedores |
-| `USUARIOS` | Personas con acceso | Usuarios, Login |
+| `USUARIOS` | Personas con acceso | Login; la pantalla Usuarios es un placeholder (sin alta ni roles) |
 | `SESIONES` | Sesiones abiertas de cada usuario | Login |
 | `SUCURSALES` | Sedes y depósitos | Empresas y sucursales |
 | `TECNICOS` | Equipo de campo | Técnicos |
@@ -102,7 +108,7 @@ erDiagram
 | `MANTENIMIENTOS` | Planes por equipo | Mantenimiento |
 | `PRODUCTOS` | Repuestos, insumos, herramientas y stock | Inventario, Productos |
 | `ACTIVIDADES` | Visitas, llamadas, tareas | Actividades |
-| `NOTIFICACIONES` | Avisos del header | Campana del header |
+| `NOTIFICACIONES` | Avisos del header | Campana del header (sin endpoint: muestra "Sin notificaciones") |
 | `BITACORA` | Historial de acciones | Dashboard, "Actividad reciente" |
 | `GASTOS` | Gastos por fecha; **aún no tiene pantalla de carga** | Gráficos de ingresos y gastos |
 
@@ -121,7 +127,7 @@ Todas las tablas operativas tienen además `EMPRESA_ID` → `EMPRESAS`, con borr
 
 | Tabla | Columna | Referencia | Obligatoria | Al borrar el padre |
 |---|---|---|---|---|
-| `USUARIOS` | `ROL_ID` | `ROLES` | Sí | Impide |
+| `USUARIOS` | `ROL_ID` | `ROLES` | Sí (pendiente D16: pasar a opcional, usuario sin rol) | Impide |
 | `SESIONES` | `USUARIO_ID` | `USUARIOS` | Sí | Se borra en cascada |
 | `SUCURSALES` | `RESPONSABLE_ID` | `USUARIOS` | No | Queda en nulo |
 | `TECNICOS` | `USUARIO_ID` | `USUARIOS` | No | Queda en nulo |

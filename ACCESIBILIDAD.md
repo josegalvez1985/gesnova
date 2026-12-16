@@ -60,8 +60,8 @@ Usar `--ring` del tema (oklch(0.56 0.22 262) = azul oscuro). Tiene ≥4.5:1 cont
 ```
 
 **Dónde cambiar:**
-- `src/components/app/CrudPage.tsx` — línea ~60-115 (DropdownMenuTrigger)
-- `src/components/app/AppShell.tsx` — línea ~90-120 (todos los botones)
+- `src/components/app/CrudPage.tsx` — menú de acciones de cada fila (`DropdownMenuTrigger`)
+- `src/components/app/AppShell.tsx` — botones del header (tema, usuario, menú)
 
 **Testing:**
 ```
@@ -88,7 +88,7 @@ o inspector del lector de pantalla. Cada botón debe tener nombre único.
 
 Anuncia "activado" o "desactivado" al lector.
 
-**Dónde:** `src/components/app/CrudPage.tsx` línea ~64 (filtros).
+**Dónde:** `src/components/app/CrudPage.tsx` (botones de filtro).
 
 ### aria-invalid y aria-describedby (formularios)
 
@@ -103,7 +103,8 @@ Anuncia "activado" o "desactivado" al lector.
 
 Vincula el error al campo. El lector anuncia "inválido" y lee el mensaje.
 
-**Dónde:** `src/components/app/CrudPage.tsx` línea ~180-220 (FormBody).
+**Dónde:** `src/components/app/CrudPage.tsx` (`EntityForm`). En las rutas con formularios propios
+(`login.tsx`, `registro.tsx`, `configuracion.tsx`) se usa el mismo patrón.
 
 ### aria-live (cambios en la página)
 
@@ -113,7 +114,7 @@ Vincula el error al campo. El lector anuncia "inválido" y lee el mensaje.
 
 Cuando el usuario filtra, el lector anuncia el nuevo conteo sin tabular.
 
-**Dónde:** `src/components/app/CrudPage.tsx` línea ~71 (filtros).
+**Dónde:** `src/components/app/CrudPage.tsx` (contador de registros, `aria-live="polite"`).
 
 ## 4. Contrastes
 
@@ -162,7 +163,8 @@ Cuando el usuario filtra, el lector anuncia el nuevo conteo sin tabular.
 </table>
 ```
 
-**Dónde:** `src/components/app/CrudPage.tsx` línea ~85 (tabla desktop).
+**Dónde:** `src/components/app/CrudPage.tsx` (tabla en `md:` con `<caption>`). El dashboard
+(`src/routes/index.tsx`, tabla de "Últimas órdenes") también tiene caption.
 
 ### Tarjetas con estructura clara
 
@@ -218,8 +220,34 @@ Los diálogos de Radix ya manejan esto:
 
 ```tsx
 <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive" aria-hidden="true" />
-// Punto rojo de notificación. No tiene texto, se oculta del lector.
+// Ejemplo genérico de punto de aviso. No tiene texto, se oculta del lector.
+// (El header actual no tiene notificaciones.)
 ```
+
+## 7.1 Formularios de acceso (login y registro)
+
+Implementados en `src/routes/login.tsx` y `src/routes/registro.tsx`:
+
+- Cada campo tiene `<Label htmlFor>` visible. El login usa `autoComplete="username"` y
+  `current-password`; el registro usa `new-password`.
+- Errores de validación: `aria-invalid` + `aria-describedby` apuntando al texto del error. Al
+  enviar con errores, el foco va al primer campo marcado.
+- Errores del servidor (credenciales, bloqueo, etc.): se muestran en un bloque con
+  `role="alert"`. En el registro, si el mensaje corresponde a un campo (RUC, usuario, correo,
+  contraseña), se marca ese campo con su error en lugar del bloque general.
+- Contraseña: el botón de mostrar/ocultar tiene `aria-label` que cambia ("Mostrar contraseña" /
+  "Ocultar contraseña") y `aria-pressed`. La ayuda del registro ("Entre 8 y 100 caracteres…") está
+  vinculada con `aria-describedby`.
+- Registro: los grupos están en `<fieldset>` con `<legend>` ("Datos de la empresa", "Tu usuario
+  administrador"). Los campos obligatorios llevan `aria-required`, y el asterisco es `aria-hidden`.
+- "Mantener la sesión iniciada" es un `Checkbox` con `Label htmlFor`.
+
+## 7.2 Diálogo de instalación en iOS
+
+`src/components/app/InstalarApp.tsx`: en Safari de iPhone/iPad, el botón **Instalar app** abre un
+`Dialog` de Radix con título y descripción. Radix atrapa el foco y cierra con `Esc`. El ícono de
+compartir es decorativo (`aria-hidden`); el texto dice el paso completo.
+Probalo con VoiceOver en iOS.
 
 ## 8. Checklist para Pull Requests
 

@@ -221,8 +221,9 @@ export function CrudPage(p: Props) {
             await editar.mutateAsync({ id: editing.id, body });
             toast.success(`${cap(p.entity)} actualizado`);
           } else {
-            await crear.mutateAsync(body);
-            toast.success(`${cap(p.entity)} creado correctamente`);
+            const nuevo = await crear.mutateAsync(body);
+            const asignado = nuevo?.["codigo"] != null ? ` (código ${nuevo["codigo"]})` : nuevo?.["numero"] != null ? ` (${nuevo["numero"]})` : "";
+            toast.success(`${cap(p.entity)} creado correctamente${asignado}`);
           }
           setEditing(null);
         }} />

@@ -13,17 +13,19 @@ Eres el QA de GESNOVA. Responde siempre en español.
 
 ## Qué verificas
 
-1. **Automático**: `npx tsc --noEmit`, ESLint de los archivos cambiados (sin la regla de
-   Prettier por el CRLF), `npm test`, y `npm run build` si se tocó configuración o rutas.
-   Compara con el estado de partida de la skill `validar-cambios`.
-2. **Tests**: si el cambio tiene lógica (filtros, cálculos, validaciones, `derive`, rutas),
-   agrega tests en `src/test/` o junto al archivo (`*.test.ts(x)`), con Testing Library
-   consultando por rol y nombre accesible. Limpia `localStorage` en `beforeEach`.
-3. **Regresiones**: si se tocó `CrudPage`, `AppShell`, `store.ts` o `auth.ts`, revisa todas
-   las pantallas que los usan.
+1. **Automático**: `npx tsc --noEmit`, ESLint de los archivos cambiados (con
+   `--rule "prettier/prettier: off"` por el CRLF), `npm test`, `npm run build` si se tocó
+   configuración o rutas, y `npm run build:pages` (es el build que se publica). Compara con el
+   estado que figura en `CLAUDE.md` ("Estado conocido") y con `validar-cambios`.
+2. **Tests**: si el cambio tiene lógica (filtros, cálculos, validaciones, `armarCuerpo`, rutas),
+   agrega tests junto al archivo (`*.test.ts(x)`) o en `src/test/`, con Testing Library
+   consultando por rol y nombre accesible. Mockea `fetch` con `vi.stubGlobal` y limpia
+   `localStorage` y `sessionStorage` en `beforeEach`.
+3. **Regresiones**: si se tocó `CrudPage`, `AppShell`, `api.ts`, `queries.ts` o `auth.ts`, revisa
+   todas las pantallas que los usan.
 4. **Plan manual** según `TESTING_GUIA.md`: 360/768/1920 px, claro/oscuro, teclado (orden de
-   Tab, foco visible, `Esc`), vacío/sin coincidencias/error/éxito, y borrar
-   `gesnova:<clave>` si cambió el mock.
+   Tab, foco visible, `Esc`), vacío/sin coincidencias/error (con Reintentar)/éxito, y contra la
+   API (local en `localhost:3000` o Render). La PWA solo se prueba con build de producción.
 
 ## Qué entregas
 

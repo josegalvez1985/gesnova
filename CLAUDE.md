@@ -5,26 +5,36 @@ mantenimientos, equipos, productos, inventario, técnicos, proveedores, reportes
 Responder siempre en **español**. La interfaz usa **voseo rioplatense** ("Completá",
 "Revisá", "Probá"): mantenerlo en todo texto visible.
 
-## Estado actual: demo sin backend
+## Estado actual: app conectada a la API (NestJS)
 
-- Los datos viven en `localStorage` con prefijo `gesnova:` (`useCollection` en
-  `src/lib/store.ts`), sembrados desde `src/data/mock.ts`.
-- **Trampa:** si la clave ya existe en `localStorage`, el seed se ignora. Un cambio en
-  `mock.ts` no se ve hasta borrar `gesnova:<clave>` (DevTools → Application).
-- El login (`src/lib/auth.ts`) es simulado: acepta cualquier usuario/contraseña y guarda
-  `{ name, email }`. No hay roles, permisos ni empresa en el front todavía.
-- La base de datos está **diseñada pero no conectada**: `database/gesnova_postgres.sql` y
-  `database/gesnova_oracle.sql` (18 tablas, 6 vistas), documentada en
-  `docs/base-de-datos.md`. El backend no está elegido; la propuesta vigente es Firebase
-  Data Connect (`FIREBASE_DATACONNECT_SETUP.md`). No asumir ORDS, Supabase ni otro.
-- No hay despliegue configurado. El build usa Nitro con preset `cloudflare-module`.
+- Ya no es una demo: los datos vienen de la API REST del backend NestJS (repo hermano
+  `gesnova-nestjs-rest`, PostgreSQL en Neon, desplegado en Render:
+  `https://gesnova-api.onrender.com/api`; dev `http://localhost:3000/api`). Contrato completo:
+  `docs/integracion-frontend.md` de ese repo. Diseño y pendientes de los CRUD:
+  `docs/guia-backend-cruds.md` de este repo.
+- Se borraron `src/data/mock.ts` y `src/lib/store.ts` (`useCollection`). Ya no hay datos en
+  `localStorage`. Solo la sesión se guarda en el navegador (`gesnova:sesion`, en
+  `localStorage` si "Mantener la sesión" o en `sessionStorage`).
+- Cliente HTTP: `src/lib/api.ts` (`api<T>()`, `ApiError`, header `X-Gesnova-Token`). Sesión:
+  `src/lib/auth.ts` (valida con `GET /auth/yo` al cargar). Datos: `src/lib/queries.ts`
+  (React Query).
+- Autenticación real: `/login` (usuario o correo) y `/registro` (crea empresa + usuario
+  Administrador). Pendientes: alta y roles de usuarios (`/usuarios` solo muestra el usuario
+  actual), permisos, cambio/recuperación de contraseña, notificaciones (no existen).
+- Multi-tenant: la empresa sale de la sesión en el backend. El front nunca envía `empresa_id`.
+- Despliegue: GitHub Pages con `.github/workflows/deploy-pages.yml` (en cada push a `main`:
+  `npm run build:pages`). URL: `https://josegalvez1985.github.io/gesnova/`. Requiere
+  Settings → Pages → Source = GitHub Actions. Variable opcional `vars.VITE_API_URL`; si no
+  está, usa Render. El workflow solo builda y publica: no corre lint ni tests.
+- La base de datos real es PostgreSQL en Neon, administrada por el backend. Este repo no la
+  toca.
 
 ## Stack
 
 TanStack Start + TanStack Router (rutas por archivo), React 19, Vite 8, Tailwind 4,
-shadcn/ui sobre Radix (`src/components/ui/`), lucide-react, Recharts, react-hook-form + zod,
-sonner (toasts), React Query (instalado, aún sin uso real). Tests con Vitest + Testing
-Library (jsdom).
+shadcn/ui sobre Radix (`src/components/ui/`), lucide-react, Recharts,
+sonner (toasts), React Query (datos de la API), PWA (`public/sw.js`, manifest). Tests con
+Vitest + Testing Library (jsdom).
 
 ## Comandos
 
@@ -32,21 +42,32 @@ Library (jsdom).
 | --- | --- |
 | Dev (puerto 8080) | `npm run dev` |
 | Type-check | `npx tsc --noEmit` |
-| Lint de archivos | `npx eslint <archivos>` |
-| Tests | `npm test` |
-| Build | `npm run build` |
+| Lint de archivos | `npx eslint <archivos> --rule "prettier/prettier: off"` (ver "Estado conocido") |
+| Tests | `npm test` (Vitest, una corrida) |
+| Build (Nitro, cloudflare-module) | `npm run build` |
+| Build de GitHub Pages | `npm run build:pages` (deja `dist-pages/`) |
 
 ## Estructura y patrones
 
 - `src/routes/*.tsx` — una página por archivo. `src/routeTree.gen.ts` **es generado**: no se
   edita a mano.
-- `src/components/app/CrudPage.tsx` — listado + búsqueda + filtro + paginado + alta/edición/
-  baja. Casi todas las pantallas son solo una configuración de `CrudPage` (`columns`,
-  `fields`, `searchKeys`, `filterKey`). Reutilizarlo antes de escribir una pantalla a mano.
+- `src/components/app/CrudPage.tsx` — recibe `ruta` de la API (p. ej. `"/clientes"`) y arma
+  listado + búsqueda + filtro + paginado + alta/edición/baja. Configuración: `columns`,
+  `fields`, `searchKeys`, `filterKey`/`filterOptions`, y opcionales: `optionsFrom` (select de
+  FK: envía el `id`), `nullable`, `integer`, `defaultValue`, `emptyLabel`, `deleteWarning`,
+  `onView`, `derive`, `extra`. Trae estados de carga, error (Reintentar) y vacío. Al editar
+  envía solo lo que cambió (`src/lib/crud-body.ts`). Reutilizarlo antes de escribir una
+  pantalla a mano.
 - `src/components/app/nav.ts` — el menú lateral. Una pantalla nueva se agrega acá.
 - `src/lib/seo.ts` — `head: () => seo(título, descripción)` en cada ruta.
-- `StatusBadge` para estados; `money()` y `fdate()` de `store.ts` para formatear.
+- `src/lib/format.ts` (`fdate`, `formatMoney`, etc.); `useMoney()` de `queries.ts` formatea con
+  la moneda de la empresa. `StatusBadge` para estados.
 - Alias `@/` → `src/`.
+- `src/lib/api.ts`: URL base en `VITE_API_URL`; si no está, Render en producción y
+  `localhost:3000` en desarrollo.
+- PWA: `public/manifest.webmanifest`, `public/sw.js` (network-first para navegaciones,
+  cache-first para `/assets`, nunca cachea la API; solo se registra en producción),
+  `src/lib/pwa.ts`, `src/components/app/InstalarApp.tsx`. Íconos: `scripts/generar-iconos.mjs`.
 
 ## Convenciones obligatorias
 
@@ -76,20 +97,26 @@ no taparlo con `!` sin motivo. Evitar `any` nuevo (ESLint lo marca como error).
   verificación final y `docs/base-de-datos.md`.
 - **Multi-tenant**: toda tabla operativa lleva `EMPRESA_ID` y toda consulta futura debe
   filtrar por él. Ver `MULTITENANT_VERIFICACION.md`.
-- Los valores de los `CHECK` de estado coinciden exactamente con los del front
-  (`mock.ts`, `filterOptions`, `options`).
-- Nunca ejecutar scripts contra una base real desde acá.
+- Los valores de los `CHECK` de estado coinciden exactamente con los de las pantallas
+  (`filterOptions` y `options` de cada ruta) y con el backend.
+- La base real está en Neon y la usa el backend NestJS. Nunca ejecutar scripts contra ella
+  desde acá.
+- La rama `respaldo-neon` del front (existe local y en `origin`) tiene una versión más nueva
+  de los scripts SQL que `main`. No está integrada en `main`. No verificado el contenido en
+  esta sesión.
 
-## Estado conocido (27/11/2026) — no confundir con errores nuevos
+## Estado conocido (16/12/2026) — no confundir con errores nuevos
 
-- `npx tsc --noEmit`: 4 errores en `CrudPage.tsx` (índice `undefined` en líneas 93 y 127;
-  `React.useRef`/`React.useEffect` sin importar `React` en 219–221, lo que además rompe el
-  formulario en ejecución).
-- ESLint: 6 errores `no-explicit-any` (`mock.ts`, `store.ts`, `CrudPage.tsx`) y 7 warnings
-  `react-refresh` en `components/ui`. Además miles de `Delete ␍` de Prettier: el repo no
-  tiene `.gitattributes` y `core.autocrlf=true` deja los archivos en CRLF. Para ver lo real:
+- `npx tsc --noEmit`: 0 errores.
+- `npx eslint src --rule "prettier/prettier: off"`: 0 errores, 7 warnings `react-refresh` en
+  `components/ui`.
+- `npm test`: 4 archivos, 15 tests, pasan (`src/lib/api.test.ts`, `src/lib/crud-body.test.ts`,
+  `src/components/app/CrudPage.test.tsx`, `src/test/app-routing.test.tsx`). Usan `fetch` mockeado.
+- Prettier: el repo no tiene `.gitattributes` y `core.autocrlf=true` deja los archivos en
+  CRLF, así que ESLint con la regla de Prettier marca miles de `Delete ␍`. Para ver lo real:
   `npx eslint <archivos> --rule "prettier/prettier: off"`.
-- `npm test`: 1 test (routing), pasa.
+- Inconsistencia: "Mi perfil" del menú de usuario lleva a `/configuracion` (datos de la
+  empresa), no a un perfil de usuario.
 
 ## Límites
 

@@ -21,6 +21,9 @@ veces lo usan **desde el celular en campo**. Responde siempre en español.
   Configuración).
 - La mayoría de los listados son `CrudPage`: tabla en escritorio, tarjetas en móvil,
   búsqueda, filtro en pastillas, paginado de 8, diálogo de alta/edición.
+- Los datos vienen de la API (React Query): cada pantalla tiene estado de carga, error con
+  Reintentar y vacío. "Usuarios y permisos" es un placeholder; "Dashboard", "Calendario" y
+  "Reportes" ya leen de la API.
 - Guías vigentes: `RESPONSIVE.md`, `ACCESIBILIDAD.md`, `PERFORMANCE.md`, `TESTING_GUIA.md`.
 
 ## Cómo trabajas

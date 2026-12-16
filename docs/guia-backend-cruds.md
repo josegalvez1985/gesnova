@@ -2,7 +2,7 @@
 
 Esta guía es autosuficiente: quien implementa el backend (NestJS + PostgreSQL en Neon) no necesita ver el repo del front. Define el contrato REST de cada módulo, las validaciones, los errores y el orden de trabajo. Complementa la guía de integración de auth que ya existe (registro, login, `GET /auth/yo`, logout), que no se repite acá.
 
-**Fuentes usadas para armarla** (todas del repo del front): `database/gesnova_postgres.sql` (18 tablas, 6 vistas), `docs/base-de-datos.md`, `src/data/mock.ts` y cada pantalla de `src/routes/`. Lo que no se pudo deducir de ahí está marcado como **Decisión pendiente** (sección 7). Las decisiones ya tomadas (16/12/2026) están en la sección 7, subsección «Decisiones tomadas». Las discrepancias entre el esquema y el front están en la sección 6.
+**Fuentes usadas para armarla** (todas del repo del front): `database/gesnova_postgres.sql` (18 tablas, 6 vistas), `docs/base-de-datos.md`, `src/data/mock.ts` (borrado el 16/12/2026; era la fuente de los datos de ejemplo) y cada pantalla de `src/routes/`. Lo que no se pudo deducir de ahí está marcado como **Decisión pendiente** (sección 7). Las decisiones ya tomadas (16/12/2026) están en la sección 7, subsección «Decisiones tomadas». Las discrepancias entre el esquema y el front están en la sección 6.
 
 Estado de partida del backend (lo que ya existe): prefijo `/api`, auth con token opaco en `X-Gesnova-Token`, sesiones en tabla, errores `{ "error": "..." }` con 400/401/409, rechazo de campos extra en el body (400 `El campo "<x>" no está permitido`). Todavía no hay roles aplicados y el 404, el JSON malformado y el 500 salen en formato Nest (`statusCode`).
 
@@ -47,7 +47,7 @@ Estado de partida del backend (lo que ya existe): prefijo `/api`, auth con token
 | 500 | Error inesperado | `{ "error": "Ocurrió un error, intentá de nuevo" }` (sin detalles internos) |
 
 - Un solo mensaje por respuesta, en español, con el nombre del campo entre comillas: `El campo "nombre" es obligatorio`, `El campo "precio" debe ser un número mayor o igual a 0`, `El campo "estado" debe ser uno de: Activo, Inactivo`.
-- **Pendiente de unificar** (ya anotado en el backend): 404, JSON malformado y 500 todavía salen en formato Nest. Hay que hacerlo antes de los CRUDs (paso 0), porque el cliente del front solo muestra el mensaje del backend si el cuerpo es `{ "error": string }` sin `statusCode`, y hoy solo lo hace para 400, 401 y 409. Del lado del front se agregarán 403 y 404 a esa lista; del lado del backend, el formato.
+- **Pendiente de unificar** (ya anotado en el backend): 404, JSON malformado y 500 todavía salen en formato Nest. Hay que hacerlo antes de los CRUDs (paso 0), porque el cliente del front solo muestra el mensaje del backend si el cuerpo es `{ "error": string }` sin `statusCode`. Del lado del front ya está hecho (16/12/2026): `src/lib/api.ts` muestra el `error` de cualquier status; del lado del backend, el formato sigue pendiente.
 - Nunca devolver el mensaje crudo de PostgreSQL ni el stack.
 
 ### 1.4 Body
@@ -124,7 +124,7 @@ Mínimo viable si no se decide la matriz: `usuarios` y `PATCH /empresa` solo par
 
 ## 2. Paso 0: prerrequisitos (antes del primer CRUD)
 
-1. **CORS**: agregar `http://localhost:8080` a `CORS_ORIGINS` para desarrollo (hoy solo está `https://josegalvez1985.github.io`). Headers permitidos: `Content-Type` y `X-Gesnova-Token`. **Métodos permitidos**: `GET, POST, PATCH, DELETE, OPTIONS`: `PATCH` y `DELETE` no son "simples" para el navegador y requieren que el preflight los autorice. Es el error clásico de "anda el POST y falla el PATCH".
+1. **CORS**: `http://localhost:8080` y `https://josegalvez1985.github.io` deben estar en `CORS_ORIGINS` (según la documentación del backend, 16/12/2026, ya están en `render.yaml`; no verificado en el código de esta revisión). Headers permitidos: `Content-Type` y `X-Gesnova-Token`. **Métodos permitidos**: `GET, POST, PATCH, DELETE, OPTIONS`: `PATCH` y `DELETE` no son "simples" para el navegador y requieren que el preflight los autorice. Es el error clásico de "anda el POST y falla el PATCH".
 2. **Filtro global de excepciones**: todo error (400, 401, 403, 404, 409, 500, JSON malformado) sale como `{ "error": "..." }`, sin `statusCode`. Un solo filtro que traduzca `HttpException`, errores de `ValidationPipe` y errores de `pg` (`23503` → 409 en borrado/FK, `23505` → 409 duplicado, `23514` → 400, `22P02`/`22007` → 400).
 3. **Catálogos sembrados**: `roles` y `categorias` no tienen `empresa_id` y el script de la base **no** carga datos. Verificar si ya están (el registro necesita el rol Administrador). Valores exactos:
    - `roles`: `Administrador`, `Supervisor`, `Técnico`, `Administrativo`, `Solo lectura`.
@@ -643,6 +643,12 @@ Contraste entre el esquema (`gesnova_postgres.sql`) y el front actual. La column
 | D17 | **Cambio de clave obligatorio**: no hay columna `cambiar_clave`. Existen `provisoria_hash` y `provisoria_vence_en`, pero la decisión guarda la clave provisoria en `password_hash`, como el registro | **Cambio de esquema**: agregar `usuarios.cambiar_clave` (Postgres: `BOOLEAN DEFAULT FALSE NOT NULL`; Oracle: `NUMBER(1) DEFAULT 0 NOT NULL` con `CHECK (... IN (0, 1))`, y el backend lo expone como booleano). Con esta decisión, `provisoria_hash` y `provisoria_vence_en` quedan sin uso según el esquema: database-architect decide si se eliminan (la implementación del login no se ve desde esta guía). Pendiente 17 |
 | D18 | **Alta de usuario en el formulario**: el formulario actual pide la clave y la API ya no la acepta (400); el alta ahora genera la provisoria | El front quita el campo clave, agrega `username` (D4), hace opcional el rol (sin rol = `null`), muestra `correo_enviado` y, si es `false`, indica que se reintente con «Restablecer clave» (pendiente 18) |
 
+**Estado en el front (16/12/2026, leído en `src/routes/`):**
+
+- Resueltas: D1 (los selects de FK usan `optionsFrom` y guardan el id; salvo rol de usuarios y responsable de sucursales), D3 (las categorías vienen de `GET /categorias`), D5 (mantenimiento no pide cliente), D6 (`ordenes_activas` no está en el formulario), D8 (`fecha_cierre` no se envía), D9 y D14 (se muestra "Sin asignar"), D10 (el formulario de órdenes no tiene `numero`), D12 (dashboard, calendario y reportes consumen la API), D13 (ids numéricos en `/ordenes/$id`).
+- Pendientes en el front: D4 y D18 (`usuarios.tsx` es un placeholder: no hay alta, `username` ni clave provisoria) y D11 (`empresas.tsx` muestra la columna Responsable, pero el formulario no tiene el campo).
+- D2: parcial; las columnas usan los nombres que devuelve la API (`especialidad`, `rubro`). No se verificó pantalla por pantalla.
+
 Los valores de los `CHECK` de estado, tipo, prioridad y frecuencia **coinciden exactamente** con los `options` y `filterOptions` del front en todos los módulos revisados (clientes, técnicos, servicios, órdenes, equipos, mantenimientos, inventario, proveedores, sucursales, usuarios, actividades); no hay diferencias de tildes ni mayúsculas.
 
 ---
@@ -763,15 +769,18 @@ Antes eran pendientes; ahora están decididas y se aplican en las secciones indi
 
 ## 9. Cómo lo consume el front
 
-Hoy cada pantalla es un `CrudPage` con `useCollection(key, seed)`: guarda en `localStorage` (`gesnova:<clave>`) y expone `items`, `add(item)`, `update(id, patch)`, `remove(id)`, con ids de texto. Ese hook se **reemplaza por React Query + el cliente `api<T>()`** (`src/lib/api.ts`, que ya manda `X-Gesnova-Token`, trata 204 como vacío y cierra la sesión ante un 401):
+Desde el 16/12/2026 el front ya consume la API. Cada pantalla es un `CrudPage` con `ruta="/recurso"`
+y usa `useRecurso(ruta)` (React Query sobre `api<T>()` de `src/lib/api.ts`, que manda
+`X-Gesnova-Token`, trata 204 como vacío y cierra la sesión ante un 401). La versión demo usaba
+`useCollection` con `localStorage` y ya no existe. La tabla muestra qué llamada hace cada operación:
 
-| Hoy | Después |
+| Operación del front (antes: `useCollection`, demo) | Llamada real (ahora) |
 |---|---|
-| `items` | `useQuery` sobre `GET /recurso` (clave `["recurso"]`); el front sigue buscando, filtrando y paginando en el cliente, por eso la v1 devuelve todo |
-| `add(item)` | `useMutation` → `POST /recurso`; al éxito invalida `["recurso"]` y muestra el toast |
+| `items` | `useQuery` sobre `GET /recurso` (clave `["api", usuario, ruta]`); el front sigue buscando, filtrando y paginando en el cliente, por eso la v1 devuelve todo |
+| `add(item)` | `useMutation` → `POST /recurso`; al éxito invalida toda la caché de la API y muestra el toast |
 | `update(id, patch)` | `useMutation` → `PATCH /recurso/:id` con **solo** los campos cambiados |
 | `remove(id)` | `useMutation` → `DELETE /recurso/:id`; el mensaje de un 409 se muestra tal cual en un toast de error |
-| Seeds de `mock.ts` | Desaparecen. Las listas vacías muestran el estado vacío ya existente |
+| Seeds de `mock.ts` | Borrados. Las listas vacías muestran el estado vacío |
 
 Lo que conviene mantener de las respuestas, y por qué:
 
@@ -781,7 +790,7 @@ Lo que conviene mantener de las respuestas, y por qué:
 - **Mensajes `{ "error": "..." }`** en español para 400, 401, 403, 404 y 409: el front los muestra directamente. Los campos de los formularios de selección (FK) se llenan con `GET /categorias`, `GET /roles` y las listas de cada módulo.
 - Un cambio de forma (renombrar un campo, pasar a `{ items, total }`) rompe pantallas: se coordina antes.
 
-Usuarios y acceso (decisiones del 16/12/2026):
+Usuarios y acceso (decisiones del 16/12/2026; en el front, pendiente: `usuarios.tsx` solo muestra el usuario actual y no existe el cambio de clave):
 
 - Alta de usuarios sin campo de clave. Si `correo_enviado` es `false`, mostrar el aviso y la acción para reintentar con restablecer clave (pendiente 18).
 - Si `usuario.cambiar_clave` es `true` (en el login o en `GET /auth/yo`), llevar a la pantalla de cambio de clave antes que a cualquier otra. Solo `POST /auth/cambiar-clave` y logout.

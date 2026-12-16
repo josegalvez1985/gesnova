@@ -1,119 +1,249 @@
-# Manual de acceso a GESNOVA
+# Manual de GESNOVA
 
-> **Pendiente de implementación.** Este documento describe cómo va a funcionar el login definitivo. Hoy la pantalla de ingreso es una demostración: acepta cualquier correo y contraseña. La estructura de datos ya está en [database/](database/).
+Este manual explica cómo usar GESNOVA día a día: registrar tu empresa, entrar al sistema y
+trabajar en cada pantalla. Describe lo que funciona hoy (16/12/2026). Lo que todavía no existe
+está en [Lo que todavía no está disponible](#lo-que-todavía-no-está-disponible).
 
-## Tu cuenta
+Para usar GESNOVA necesitás un navegador actualizado y conexión a internet. Los datos se guardan
+en el servidor, no en tu equipo: sin conexión no podés cargar ni ver información.
 
-Las cuentas las crea un administrador desde **Usuarios y permisos**. No hay registro abierto, porque cada persona pertenece a una empresa y tiene un rol asignado.
+## Registrar tu empresa
 
-1. El administrador carga tu nombre, tu **nombre de usuario** (mínimo 3 caracteres, sin espacios ni `@`), tu **correo electrónico** y tu rol.
-2. Te llega un correo con una **contraseña provisoria**.
-3. Ingresá con tu nombre de usuario o tu correo, y esa contraseña provisoria.
-4. El sistema te va a pedir que definas tu **contraseña definitiva**: mínimo 8 caracteres, combinando letras y números.
+La primera vez, tocá **Registrala** en la pantalla de ingreso. Completá:
 
-> La contraseña provisoria vence a las 24 horas. Si no llegaste a usarla, pedí una nueva con **¿Olvidaste tu contraseña?**
+| Campo | Qué poner | Obligatorio |
+| --- | --- | --- |
+| Nombre o razón social | El nombre de tu empresa (hasta 150 caracteres) | Sí |
+| RUC | Tu RUC (hasta 30 caracteres). Si ya está registrado en GESNOVA, te lo avisa | No |
+| Moneda | Guaraní (PYG), dólar (USD) o peso argentino (ARS). Los montos se muestran en esa moneda | Sí |
+| Zona horaria | Asunción, Buenos Aires o São Paulo. Define qué es "hoy" para vencimientos y calendario | Sí |
+| Nombre y apellido | Tu nombre (hasta 150 caracteres) | Sí |
+| Usuario | Entre 3 y 50 caracteres, sin espacios ni `@`. Si ya está en uso, elegí otro | Sí |
+| Correo electrónico | Tu correo. Si ya tiene una cuenta, te avisa | Sí |
+| Contraseña | Entre 8 y 100 caracteres, con letras y números | Sí |
 
-Si el correo no aparece en tu bandeja de entrada, revisá la carpeta de correo no deseado (spam).
+Al crear la cuenta quedás como **Administrador** de la empresa. La pantalla te lleva al ingreso
+con tu correo ya escrito.
 
 ## Iniciar sesión
 
-Podés ingresar con tu **nombre de usuario** o con tu **correo electrónico**, más tu contraseña.
+Ingresá con tu **usuario o tu correo** y tu contraseña.
 
-Marcá **Mantener la sesión iniciada** para no tener que ingresar cada vez. Usalo solo en un equipo propio. Tu contraseña nunca se guarda en el navegador.
-
-> Por seguridad, después de 5 intentos fallidos el ingreso se bloquea durante 15 minutos.
-
-## ¿Olvidaste tu contraseña?
-
-1. En la pantalla de ingreso, tocá **¿Olvidaste tu contraseña?**
-2. Escribí el **correo electrónico** de tu cuenta y tocá **Enviar contraseña provisoria**.
-3. Revisá tu correo: te llega una contraseña provisoria nueva.
-4. Ingresá con ella y definí una contraseña nueva.
-
-Mientras no uses la provisoria, tu contraseña actual sigue funcionando. Al definir la nueva se cierran las sesiones que tenías abiertas en otros dispositivos.
-
-## Cambiar tu contraseña
-
-Desde **Mi perfil** podés cambiar tu contraseña. Necesitás la actual, y la nueva debe tener mínimo 8 caracteres, con letras y números. Al cambiarla se cierran las sesiones abiertas en otros dispositivos.
+- **Mantener la sesión iniciada por 30 días:** marcalo solo en un equipo propio. Si no lo marcás,
+  la sesión dura 8 horas.
+- **Bloqueo por intentos:** después de 5 intentos fallidos, el ingreso se bloquea por 15 minutos.
+  La pantalla te lo muestra. Esperá y volvé a intentar.
+- **Cuenta suspendida:** si aparece el mensaje "Tu cuenta está suspendida", comunicate con el
+  administrador de tu empresa.
+- **Sesión vencida:** si la sesión caduca o se cierra desde otro lugar, vuelve a la pantalla de
+  ingreso con el aviso "Sesión vencida". Ingresá de nuevo.
+- **Contraseña olvidada:** todavía no existe una forma de recuperarla ni de cambiarla desde la
+  aplicación. Consultá con quien administra GESNOVA en tu empresa.
 
 ## Cerrar sesión
 
-Abrí el menú con tu nombre, arriba a la derecha, y tocá **Cerrar sesión**. El sistema te pide confirmar. Para volver a entrar vas a tener que ingresar tu usuario y contraseña.
+Tocá tu nombre o tus iniciales, arriba a la derecha, y después **Cerrar sesión**.
 
-## Cuenta suspendida
+## Instalar la app
 
-Un administrador puede suspender una cuenta desde **Usuarios y permisos**. Al suspenderla se cierran todas sus sesiones y deja de poder ingresar. Solo un administrador puede reactivarla: pedir una contraseña provisoria no la reactiva.
+Podés usar GESNOVA desde el navegador o instalarla como una app en tu equipo o celular.
+
+- **Computadora (Chrome, Edge) y Android:** tocá **Instalar app** en la pantalla de ingreso o en el
+  menú de tu usuario. Si el botón no aparece, tu navegador todavía no lo ofrece: probá más tarde.
+- **iPhone y iPad (Safari):** GESNOVA muestra las instrucciones. Tocá el botón **Compartir** del
+  navegador y después **Agregar a pantalla de inicio**.
+
+Una app instalada se abre igual que el navegador y necesita conexión para mostrar datos.
+
+## Recorrer el menú
+
+El menú lateral (en celular, el botón de menú arriba a la izquierda) tiene estas secciones:
+
+| Sección | Pantallas |
+| --- | --- |
+| Principal | Dashboard, Calendario, Actividades |
+| Gestión | Clientes, Servicios, Órdenes de trabajo, Mantenimiento, Equipos, Productos, Inventario |
+| Organización | Técnicos y colaboradores, Empresas y sucursales, Proveedores |
+| Administración | Reportes, Usuarios y permisos, Configuración |
+
+Modo claro y oscuro: el botón de sol o luna arriba a la derecha. GESNOVA recuerda tu elección en
+ese navegador.
+
+## Cómo funcionan las listas
+
+Casi todas las pantallas de datos (clientes, órdenes, equipos, etc.) funcionan igual:
+
+- **Buscar:** escribí en el campo "Buscar…". Busca en los datos principales de cada pantalla.
+- **Filtrar:** los botones de estado o categoría muestran solo esos registros. "Todos" los quita.
+- **Contador y páginas:** arriba ves cuántos registros hay. La lista muestra 8 por página.
+- **Acciones:** el botón con tres puntos de cada fila tiene **Editar** y **Eliminar**. En órdenes
+  también **Ver detalle**.
+- **Nuevo:** el botón **Nuevo** (arriba) abre el formulario de alta. Los campos con * son
+  obligatorios. Si falta algo, el error aparece debajo del campo.
+- **Editar:** cambia solo lo que modifiques. Si no cambiaste nada, GESNOVA te lo avisa y no guarda.
+- **Eliminar:** pide confirmación. La eliminación no se puede deshacer. Si el registro está en uso
+  (por ejemplo, un cliente que tiene equipos u órdenes), GESNOVA no lo borra y te explica por qué:
+  en ese caso, cambiá su estado a **Inactivo**. Al borrar un equipo se borran también sus
+  mantenimientos. Al borrar un técnico, sus órdenes y mantenimientos quedan **Sin asignar**.
+- **Celular:** en pantallas chicas los registros se muestran como tarjetas, no como tabla.
+
+Si la lista está vacía, la pantalla te dice qué hacer. Si no carga, tocá **Reintentar**.
+
+## Pantallas
+
+### Clientes
+
+Nombre o razón social, persona de contacto, email, teléfono, ciudad, tipo (Empresa o Particular),
+estado (Activo o Inactivo) y fecha de alta.
+
+### Servicios
+
+Catálogo de servicios: nombre, descripción, categoría, duración estimada, precio y estado
+(Activo o Inactivo).
+
+### Órdenes de trabajo
+
+Cada orden tiene un **número automático** (N°), con el prefijo que definiste en Configuración.
+Vos no lo cargás.
+
+Campos: cliente (obligatorio), técnico asignado (puede quedar sin asignar), descripción del trabajo
+(obligatoria), fecha de apertura, fecha prevista, prioridad (Baja, Media, Alta o Urgente; por
+defecto Media), estado y monto.
+
+Estados posibles: Abierta, En progreso, En espera, Completada y Cancelada.
+
+**Detalle de la orden:** tocá **Ver detalle** en el menú de la fila. Ahí podés:
+
+- Ver el resumen: cliente, técnico, fechas, monto y trabajo.
+- Cambiar el estado tocando el estado que querés. El cambio se aplica al instante.
+- Tocar **Avanzar a «…»** para pasar al siguiente paso: Abierta → En progreso → En espera →
+  Completada. Una orden Cancelada no avanza.
+- Eliminar la orden, con confirmación.
+
+### Mantenimiento
+
+Planes de mantenimiento preventivo por equipo: equipo (obligatorio), técnico asignado, frecuencia
+(Mensual, Trimestral, Semestral o Anual), próximo mantenimiento (obligatorio) y último realizado.
+
+La columna **Estado** muestra **Vencido** cuando un plan está programado y su fecha ya pasó. Ese es
+el estado que vale: cuando la fecha pasa, no hace falta cambiarlo a mano.
+
+Importante: marcar un plan como **Realizado** no calcula la próxima fecha. Por ahora, cambiala a mano.
+
+### Equipos
+
+Código, nombre del equipo, categoría (obligatoria), cliente (obligatorio), marca, modelo, número de
+serie y estado (Operativo, En mantenimiento o Fuera de servicio).
+
+### Productos
+
+Esta pantalla todavía está en construcción. Los productos y su stock se cargan en **Inventario**.
+
+### Inventario
+
+Código, descripción, categoría (Repuestos, Insumos o Herramientas), stock actual, stock mínimo y
+precio unitario.
+
+Cuando el stock actual es igual o menor que el mínimo, la fila muestra el aviso **Stock bajo** con un
+triángulo de alerta. Si no, dice **OK**.
+
+### Actividades
+
+Visitas, llamadas, tareas administrativas y reuniones: título, tipo (Visita, Llamada,
+Administrativo o Reunión), responsable (técnico, obligatorio), fecha (obligatoria) y estado
+(Pendiente, En curso o Completada).
+
+### Técnicos y colaboradores
+
+Nombre completo, especialidad (obligatoria), email (obligatorio), rendimiento en porcentaje y
+estado (Disponible, En campo o Licencia). La columna **Órdenes activas** se calcula sola.
+
+### Empresas y sucursales
+
+Sedes, sucursales y depósitos: nombre, ciudad (obligatoria), dirección, cantidad de empleados y
+estado (Activa, En apertura o Cerrada). La columna Responsable aparece en la lista, pero todavía
+no se puede cargar desde el formulario.
+
+### Proveedores
+
+Nombre, rubro (obligatorio), persona de contacto, teléfono, email y estado (Activo o Inactivo).
+
+### Categorías, rubros y especialidades
+
+Servicios, equipos, proveedores y técnicos piden una categoría, rubro o especialidad. Esa lista
+viene cargada desde la base de datos: todavía no se puede crear desde la aplicación. Si un
+desplegable aparece vacío, avisá a quien administra GESNOVA.
+
+### Dashboard
+
+Resumen de tu empresa, con un saludo y un resumen de órdenes pendientes y atrasadas.
+
+- **Período:** 7 días, 30 días, Trimestre o Año. Algunos indicadores muestran la variación respecto
+  del período anterior (con flecha verde o roja).
+- **Indicadores:** clientes, órdenes pendientes, servicios realizados, mantenimientos programados,
+  ingresos del período y trabajos atrasados.
+- **Gráficos:** evolución de servicios, órdenes por estado, ingresos por mes y rendimiento de técnicos.
+- **Listas:** últimas órdenes, próximos mantenimientos, actividad reciente y tareas pendientes.
+
+Tocá el número de una orden para abrir su detalle.
+
+### Calendario
+
+Muestra cada mes con las visitas y actividades, los mantenimientos programados y las órdenes con
+fecha prevista. Cada tipo tiene un color. Usá las flechas para cambiar de mes y **Hoy** para volver
+al mes actual. Si un día tiene más de 3 eventos, se muestra "+ N más".
+
+### Reportes
+
+Indicadores del negocio, para ver 3, 6, 12 o 24 meses: órdenes totales, tasa de completitud,
+facturado (órdenes completadas), ticket promedio, ingresos por mes, órdenes por estado, carga de
+trabajo por técnico y precio de los servicios activos.
+
+Todavía no existe la carga de gastos: el gráfico muestra solo ingresos.
+
+### Configuración
+
+Es la configuración de **tu empresa**.
+
+- **Datos de la empresa:** nombre comercial (obligatorio), razón social, RUC, teléfono, email y
+  dirección.
+- **Preferencias:**
+  - Moneda y zona horaria, que afectan cómo se ven los montos y qué es "hoy".
+  - Prefijo de órdenes de trabajo (obligatorio, hasta 10 caracteres). Cambiarlo no renumera las
+    órdenes existentes.
+  - Días de anticipación para alertas de mantenimiento (un número entero de 0 a 9999). El valor se
+    guarda, pero hoy GESNOVA no envía avisos.
+
+Tocá **Guardar cambios**. Solo se envían los datos que modificaste.
+
+### Usuarios y permisos
+
+Todavía no se pueden dar de alta usuarios ni asignarles roles. La pantalla muestra tu usuario:
+nombre, usuario, correo, rol, y la empresa a la que pertenecés. Si tu rol aparece como "Sin rol
+asignado", consultá con quien administra GESNOVA.
+
+## Lo que todavía no está disponible
+
+- **Usuarios adicionales:** no se pueden invitar ni dar de alta personas desde la aplicación.
+- **Roles y permisos:** por ahora, cualquier usuario puede usar todas las pantallas. Los roles no
+  limitan nada todavía.
+- **Cambiar o recuperar la contraseña.**
+- **Notificaciones.**
+- **Buscador general:** usá el buscador de cada pantalla.
+- **Gastos:** no se pueden cargar, así que el gráfico de Reportes no los muestra.
+- **Crear categorías, rubros o especialidades** desde la aplicación.
+- **Mi perfil:** el menú de tu usuario lleva a Configuración de la empresa, no a un perfil propio.
 
 ## Preguntas frecuentes
 
-### No me llegó el correo con la contraseña provisoria
+**No aparece el botón "Instalar app".** Tu navegador todavía no lo ofrece. Probá más tarde o
+desde el menú del navegador.
 
-Revisá la carpeta de correo no deseado (spam) y confirmá que escribiste bien tu correo. Si pasaron más de 24 horas, usá **¿Olvidaste tu contraseña?**
+**Un desplegable aparece vacío (cliente, técnico, categoría).** Esa lista todavía no tiene datos.
+Cargalos primero en su pantalla. Para categorías, consultá con quien administra GESNOVA.
 
-### El sistema dice que el ingreso está bloqueado
+**No puedo eliminar un registro.** Está en uso por otros datos. Cambiá su estado a Inactivo.
 
-Hubo 5 intentos fallidos seguidos. Esperá 15 minutos y volvé a intentar.
+**Me aparece "Sin conexión".** Revisá tu internet y volvé a intentar.
 
-### El sistema dice que mi cuenta está suspendida
-
-Comunicate con el administrador de tu empresa.
-
----
-
-# Notas de implementación
-
-## Dónde se guarda cada regla
-
-Todo está en `USUARIOS` y `SESIONES`, en los scripts de [database/](database/).
-
-| Regla | Columnas |
-|---|---|
-| Ingreso con usuario o correo | `USERNAME`, `EMAIL`: únicos sin distinguir mayúsculas |
-| Formato del usuario | `CK_USUARIOS_USERNAME`: mínimo 3, sin espacios ni `@` |
-| Contraseña definitiva | `PASSWORD_HASH`: nulo hasta que el usuario la define |
-| Contraseña provisoria y su vencimiento | `PROVISORIA_HASH`, `PROVISORIA_VENCE_EN`: siempre van juntas |
-| 5 intentos y bloqueo de 15 minutos | `INTENTOS_FALLIDOS`, `BLOQUEADO_HASTA` |
-| Suspensión | `ESTADO` = `Suspendido` |
-| Último ingreso | `ULTIMO_ACCESO` |
-| Sesiones abiertas | `SESIONES`: `USUARIO_ID`, `TOKEN_HASH`, `VENCE_EN` |
-
-## Reglas del backend
-
-1. **Hash de contraseñas:** Argon2id o bcrypt, generado siempre en el servidor. Las contraseñas no se guardan ni se registran en claro.
-2. **Búsqueda del usuario:** si el texto ingresado contiene `@`, buscar por `LOWER(EMAIL)`; si no, por `LOWER(USERNAME)`.
-3. **Orden de validación:** primero `BLOQUEADO_HASTA`, después `ESTADO`, después la contraseña definitiva o la provisoria vigente.
-4. **Error genérico:** ante credenciales incorrectas responder siempre "Usuario o contraseña incorrectos", sin revelar si la cuenta existe.
-5. **Intentos fallidos:** sumar 1 en cada fallo. Al llegar a 5, fijar `BLOQUEADO_HASTA` en 15 minutos desde ahora y volver el contador a 0. Un ingreso correcto también lo vuelve a 0 y actualiza `ULTIMO_ACCESO`.
-6. **Contraseña provisoria:** aleatoria, con vencimiento a 24 horas. Si se ingresa con ella, obligar a definir la definitiva antes de habilitar el resto del sistema. Al definirla, guardar `PASSWORD_HASH` y poner en nulo `PROVISORIA_HASH` y `PROVISORIA_VENCE_EN`.
-7. **Recuperación:** responder lo mismo exista o no el correo, limitar las solicitudes por correo e IP, y no generar provisoria para cuentas `Suspendido`.
-8. **Sesiones:** token aleatorio de al menos 32 bytes, enviado en una cookie `HttpOnly`, `Secure` y `SameSite=Lax`. En `TOKEN_HASH` se guarda su SHA-256 en hexadecimal, nunca el token. Cerrar sesión borra la fila, y las vencidas se limpian periódicamente.
-9. **Cerrar otras sesiones:** al cambiar o recuperar la contraseña, borrar las filas de `SESIONES` del usuario salvo la actual.
-10. **Suspender:** poner `ESTADO` en `Suspendido` y borrar todas las sesiones del usuario.
-11. **Empresa y rol:** se obtienen siempre de la sesión en el servidor, nunca de lo que envíe el navegador.
-
-## Requisitos previos
-
-- Un servicio de envío de correo, para las contraseñas provisorias.
-- Los endpoints de autenticación en el backend.
-- Una carga inicial directa en la base: la empresa, los roles, las categorías y el primer administrador, con una contraseña provisoria.
-
-## Valores a confirmar
-
-El manual de origen no define la duración de las sesiones. Se propone 8 horas para una sesión normal y 30 días con **Mantener la sesión iniciada**.
-
-## Cambios en el frontend
-
-| Archivo | Cambio |
-|---|---|
-| [src/routes/login.tsx](src/routes/login.tsx) | Campo "Usuario o correo", contraseña mínima de 8, enlace de recuperación y **Mantener la sesión iniciada**. Quitar "Crear cuenta" y el aviso de modo demostración. |
-| Nuevas pantallas | Recuperar contraseña y definir contraseña definitiva. |
-| [src/lib/auth.ts](src/lib/auth.ts) | Reemplazar la sesión en `localStorage` por la sesión del servidor. |
-| [src/routes/usuarios.tsx](src/routes/usuarios.tsx) | Agregar el campo de nombre de usuario. |
-| [src/components/app/AppShell.tsx](src/components/app/AppShell.tsx) | Confirmar antes de cerrar sesión y mostrar el rol real, que hoy es fijo. |
-| [src/routes/configuracion.tsx](src/routes/configuracion.tsx) | Sumar el cambio de contraseña, al que lleva **Mi perfil**. |
-
-## Qué no se trasladó del manual original
-
-- **Huella o rostro, y guardar la contraseña en el dispositivo:** son funciones de una app móvil; GESNOVA es web.
-- **Registro abierto ("Solicitar acceso"):** cada usuario necesita empresa y rol, que asigna un administrador.
-- **Desactivar la propia cuenta y reactivarla con una provisoria:** en un sistema de empresa, una persona suspendida no debe poder reactivarse sola.
+**Un dato no se actualiza.** Recargá la página.

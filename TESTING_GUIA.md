@@ -182,11 +182,64 @@ Oportunidades típicas:
 
 ---
 
+### Flujos principales contra la API (prueba manual, 16/12/2026)
+
+Con `npm run dev` y el backend corriendo en `http://localhost:3000/api` (o contra Render):
+
+- [ ] **Registro:** crear una empresa nueva. Probar un RUC, usuario y correo ya usados (deben
+      marcar el campo). Al terminar, vuelve al ingreso con el correo cargado.
+- [ ] **Login:** con usuario y con correo. Contraseña mal 5 veces: aparece el bloqueo de 15 minutos.
+- [ ] **Sesión:** "Mantener la sesión" guarda la sesión en `localStorage`; sin marcarlo, en
+      `sessionStorage`. Cerrar sesión vuelve al ingreso.
+- [ ] **Sesión vencida o cerrada en el servidor:** la siguiente llamada vuelve al ingreso con el
+      motivo del servidor.
+- [ ] **CRUD (clientes, órdenes, inventario):** alta, edición (en el `PATCH` solo viajan los campos
+      cambiados; sin cambios aparece "No hay cambios para guardar"), baja con confirmación.
+- [ ] **Baja con datos asociados:** un cliente con equipos u órdenes no se borra y muestra el
+      mensaje del servidor.
+- [ ] **Orden de trabajo:** el número se genera solo; cambiar el estado desde el detalle; "Avanzar"
+      no aparece en Cancelada.
+- [ ] **Configuración:** guardar cambios; el monto se muestra en la moneda nueva.
+- [ ] **Errores de red:** apagar la API (o usar DevTools → Offline): las pantallas muestran el error
+      y **Reintentar**.
+
+### Instalación y PWA (prueba manual)
+
+- [ ] El service worker solo corre en producción: probar con build (`npm run build` o
+      `npm run build:pages`) y no con `npm run dev`.
+- [ ] Chrome/Edge (escritorio y Android): **Instalar app** aparece cuando el navegador lo ofrece y
+      abre la app en su propia ventana.
+- [ ] Safari (iPhone/iPad): **Instalar app** abre el diálogo con los pasos "Compartir" →
+      "Agregar a pantalla de inicio".
+- [ ] Sin conexión y sin copia guardada de la página: muestra "Sin conexión". Si la app ya se abrió
+      antes, carga la copia guardada y las pantallas muestran el error de conexión. En ningún caso
+      se guardan datos de la API.
+
+---
+
 ## 2. Testing Automatizado (Vitest)
 
 Archivo de ejemplo: `src/test/app-routing.test.tsx`
 
-### Qué testear
+### Tests que existen hoy
+
+Se corren con `npm test` (una corrida) o `npm run test:watch`. Conteo hecho leyendo el código
+(4 archivos, 15 casos), sin correr: la última corrida no está verificada.
+
+| Archivo | Qué cubre | Casos |
+| --- | --- | --- |
+| `src/lib/api.test.ts` | `api()`: 403 no cierra sesión; 401 en ruta privada la cierra con el mensaje; 401 en logout la limpia sin mensaje; 401 en login no toca la sesión; 404 y 500 muestran el mensaje del cuerpo; cuerpo vacío usa el mensaje genérico | 7 |
+| `src/lib/crud-body.test.ts` | `armarCuerpo`: al crear omite opcionales vacíos y convierte tipos; al editar envía solo lo cambiado y manda `null` si se vacía un nullable; sin cambios, cuerpo vacío | 3 |
+| `src/components/app/CrudPage.test.tsx` | `CrudPage` con API mockeada: lista lo que devuelve la API; error con Reintentar; alta con POST solo con los campos del formulario; el mensaje del backend se muestra y el formulario queda abierto | 4 |
+| `src/test/app-routing.test.tsx` | La ruta `/` existe (no cae en 404) | 1 |
+
+Los tests que tocan la API mockean `fetch` con `vi.stubGlobal` y limpian `localStorage` y
+`sessionStorage` en cada caso. No hay tests de login, registro ni del service worker.
+
+### Qué testear (ejemplo ilustrativo)
+
+El ejemplo de abajo usa `jest`; el repo usa Vitest (`vi.stubGlobal`, `vi.fn`). Sirve como idea de
+qué probar, no como código para copiar.
 
 ```typescript
 describe("CrudPage Responsive", () => {
@@ -260,7 +313,7 @@ Después de cada cambio, verificar que:
 |---|---|---|
 | **Tablas (CrudPage)** | Editar, eliminar, paginar | 360, 768, 1920 |
 | **Formularios** | Validación, campos requeridos | 360 (con teclado virtual), 1920 |
-| **Header** | Tema, notificaciones, usuario | 360, 1920 |
+| **Header** | Tema, usuario (Instalar app, cerrar sesión) | 360, 1920 |
 | **Sidebar** | Colapsar, navegar | 768, 1024, 1920 |
 | **Móvil** | No scroll horizontal, touch targets | 360, 480, 640 |
 
@@ -280,7 +333,10 @@ Después de cada cambio, verificar que:
 
 ## 6. Integración Continua (CI)
 
-Agregar a `.github/workflows/` si existe:
+Hoy existe solo `.github/workflows/deploy-pages.yml`: en cada push a `main` corre `npm ci`,
+`npm run build:pages` y publica en GitHub Pages. **No corre lint, type-check ni tests.** Para
+agregarlos, sumar un job antes del deploy (propuesta, no implementada; requiere resolver antes el
+estado de Prettier y CRLF, ver `CLAUDE.md`):
 
 ```yaml
 - name: Build Check
@@ -302,7 +358,9 @@ Agregar a `.github/workflows/` si existe:
 ## 7. Checklist Final antes de PR
 
 - [ ] npm run build → sin errores ni warnings
-- [ ] npm run lint → sin errores
+- [ ] npm run build:pages → sin errores (es el build que se publica en GitHub Pages)
+- [ ] npm test → sin fallos
+- [ ] npm run lint → sin errores (en Windows, con `--rule "prettier/prettier: off"`; ver CLAUDE.md)
 - [ ] Probado en 360px (tabla/tarjetas, diálogos, touch targets)
 - [ ] Probado en 1920px (tabla, padding, max-width)
 - [ ] Tab order lógico → foco visible en todo

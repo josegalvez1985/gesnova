@@ -1,7 +1,15 @@
 # ✅ Verificación: Schema SQL es 100% Multi-Tenant
 
 **Fecha:** 26 de noviembre de 2026  
-**Status:** PERFECTO ✅
+**Status:** PERFECTO ✅ (dicho el 26/11/2026, sobre el esquema; no re-verificado)
+
+> **Estado (16/12/2026):** el aislamiento lo aplica el backend `gesnova-nestjs-rest` (NestJS +
+> PostgreSQL en Neon). La empresa sale de la sesión del servidor (token opaco en
+> `X-Gesnova-Token`); el front no envía `empresa_id`. Las reglas están en
+> [docs/guia-backend-cruds.md](docs/guia-backend-cruds.md), sección 1.1. Las secciones
+> "Flujo seguro para API REST" (JWT y `Authorization: Bearer`), "Implementación backend necesaria"
+> (Firebase, `src/server.ts`) y las tablas de frontend de abajo son **históricas**: no describen
+> la implementación actual.
 
 ---
 
@@ -215,14 +223,17 @@ app.get('/api/:recurso', async (req, res) => {
 
 ## 📋 Checklist: Implementar SaaS
 
-- [ ] Setup Firebase Data Connect + PostgreSQL
-- [ ] Cargar schema SQL (gesnova_postgres.sql)
-- [ ] Crear endpoint `/api/auth/registro` (nueva empresa + admin)
-- [ ] Crear endpoint `/api/auth/login` (con JWT + empresa_id)
-- [ ] Implementar middleware: extraer empresa_id del JWT
-- [ ] Template en cada endpoint: `WHERE empresa_id = $1`
-- [ ] Frontend Context: guardar empresa_id del token
-- [ ] Testing: Empresa A NO puede ver datos de Empresa B
-- [ ] Deploy con confianza ✅
+> **Estado (16/12/2026):** la propuesta de Firebase Data Connect y de JWT se descartó. El backend
+> es NestJS + PostgreSQL en Neon (`gesnova-nestjs-rest`). La sesión es un token opaco en el header
+> `X-Gesnova-Token`, y la empresa sale siempre de la sesión en el servidor. El front no envía
+> `empresa_id`. El código de arriba es ilustrativo y no refleja la implementación.
+
+- [x] PostgreSQL en Neon con el backend NestJS (reemplaza Firebase Data Connect)
+- [x] Schema en Neon, la base que usa el backend. Cambios de esquema pendientes: ver `docs/guia-backend-cruds.md`, sección 7
+- [x] Endpoint `/auth/registro` (nueva empresa + usuario Administrador), en el backend
+- [x] Endpoint `/auth/login` con token opaco y `empresa_id` resuelto en el servidor
+- [ ] Filtro por empresa en las consultas del backend: la regla está en la guía (sección 1.1: la empresa sale de la sesión y un id de otra empresa responde 404). No verificado en esta revisión: hay que revisarlo en `gesnova-nestjs-rest`
+- [ ] Testing automatizado: Empresa A NO puede ver datos de Empresa B (no verificado; la prueba manual está en docs/guia-backend-cruds.md, sección 8.2)
+- [ ] Deploy con confianza ✅ (despliegue del backend en Render; verificar el aislamiento antes de darlo por cerrado)
 
 **¿Comenzamos?**

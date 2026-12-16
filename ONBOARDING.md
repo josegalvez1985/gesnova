@@ -17,11 +17,15 @@ npm run dev
 
 # 3. Abrir en navegador
 # http://localhost:8080
-# Deberías ver el login (usuario/contraseña cualquier cosa)
+# Deberías ver el login. Para entrar hace falta el backend (gesnova-nestjs-rest) en
+# http://localhost:3000/api y una cuenta: se crea en /registro (empresa + administrador).
 
 # 4. Verificar que funciona
-npm run build  # Debe terminar en ~450ms sin errores
-npm run lint   # Sin warnings en archivos clave
+npm run build        # Build de Nitro (preset cloudflare-module)
+npm run build:pages  # Build de GitHub Pages (dist-pages/, base /gesnova/): es el que se despliega
+npm run lint         # En Windows da miles de "Delete ␍" (CRLF); ver CLAUDE.md, "Estado conocido",
+                     # o usar: npx eslint <archivos> --rule "prettier/prettier: off"
+npm test             # Vitest
 ```
 
 ---
@@ -39,26 +43,34 @@ gesnova/
 │   │   ├── reportes.tsx  → Gráficos (Recharts)
 │   │   └── ...
 │   ├── components/
-│   │   ├── ui/           # Componentes reutilizables (shadcn/ui)
-│   │   │   ├── button.tsx
-│   │   │   ├── input.tsx
-│   │   │   └── ...
+│   │   ├── ui/           # Primitivas shadcn/Radix: alert-dialog, button, checkbox, dialog,
+│   │   │                 # dropdown-menu, input, label, separator, sheet, skeleton, sonner,
+│   │   │                 # textarea, toggle, tooltip
 │   │   └── app/          # Componentes específicos de GESNOVA
-│   │       ├── AppShell.tsx    → Header + Sidebar
-│   │       ├── CrudPage.tsx    → Tabla/Tarjetas (reutilizable)
-│   │       └── ...
+│   │       ├── AppShell.tsx     → Header + sidebar + menú de usuario
+│   │       ├── CrudPage.tsx     → Listado, búsqueda, filtro, alta/edición/baja (EntityForm)
+│   │       ├── AuthLayout.tsx   → Pantalla dividida de login y registro
+│   │       ├── InstalarApp.tsx  → Botón "Instalar app" y diálogo de iOS
+│   │       ├── PageHeader.tsx, StatusBadge.tsx, nav.ts (menú lateral)
 │   ├── lib/
-│   │   ├── auth.ts       → Autenticación (localStorage hoy)
-│   │   ├── store.ts      → Estado global + mock
-│   │   └── utils.ts
-│   ├── data/
-│   │   └── mock.ts       → Datos de prueba
+│   │   ├── api.ts        → Cliente HTTP de la API (sesión, errores)
+│   │   ├── auth.ts       → Login, logout y validación de sesión
+│   │   ├── queries.ts    → React Query: useRecurso, useApiQuery, useMutaciones, useEmpresa
+│   │   ├── crud-body.ts  → Arma el cuerpo de POST/PATCH
+│   │   ├── format.ts     → Montos y fechas
+│   │   ├── pwa.ts        → Instalar la app y registrar el service worker
+│   │   ├── seo.ts, brand.ts, utils.ts
 │   └── styles.css        → Tokens de Tailwind
+├── public/               → manifest.webmanifest, sw.js, iconos
+├── scripts/              → finish-pages.mjs (GitHub Pages), generar-iconos.mjs
+├── .github/workflows/    → deploy-pages.yml (GitHub Pages)
 ├── RESPONSIVE.md         → Guía mobile-first
 ├── ACCESIBILIDAD.md      → Guía WCAG 2.1 AA
 ├── PERFORMANCE.md        → Guía de optimizaciones
 ├── TESTING_GUIA.md       → Guía de testing (manual + automatizado)
 └── README.md
+
+El backend no está en este repo: es `gesnova-nestjs-rest` (NestJS + PostgreSQL en Neon).
 ```
 
 ### Tech Stack
@@ -70,13 +82,17 @@ gesnova/
 | **TanStack Router** | 1.170 | Routing file-based |
 | **Tailwind CSS** | 4 | Utility-first CSS |
 | **shadcn/ui** | Latest | Componentes Radix pre-estilizados |
-| **React Hook Form** | 7.71 | Formularios sin dependencias |
+| **Formularios** | — | Sin librería: `EntityForm` (CrudPage) o `useState` + validación manual |
 | **Recharts** | 2.15 | Gráficos (lazy-loaded) |
+| **Vitest** | 4 | Tests unitarios y de componentes |
 
 ### Qué es cada cosa
 
 - **`CrudPage`** — Componente reutilizable para tablas/tarjetas. Recibe columnas, campos, acciones.
-- **`AppShell`** — Header + Sidebar. Maneja tema, notificaciones, usuario.
+- **`AppShell`** — Header + Sidebar. Maneja tema, usuario y menú. No hay buscador global ni
+  notificaciones en el header (se quitaron hasta que existan).
+- **`src/lib/api.ts`** — Único punto de entrada a la API. `api<T>(ruta, { method, body })`
+  manda el token en `X-Gesnova-Token`; un 401 en una ruta privada cierra la sesión; un 403 no.
 - **Rutas (routes/)** — Cada archivo = una página. Importa CrudPage, pasa config.
 - **UI Components** — Botones, inputs, diálogos. Todos heredan foco visible + touch targets.
 
@@ -147,7 +163,7 @@ focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
 // ❌ Malo: Importar recharts siempre
 import { AreaChart } from "recharts";  // 570 KB
 
-// ✅ Bueno: Solo en /reportes (code-split automático)
+// ✅ Bueno: solo en las rutas que lo usan (Dashboard y Reportes), code-split automático por ruta
 // En src/routes/reportes.tsx → Vite lo descarga bajo demanda
 import { AreaChart } from "recharts";
 
@@ -158,33 +174,12 @@ npm run build
 
 **Ver:** `PERFORMANCE.md` para bundle, checklist.
 
-### 4. Formularios (React Hook Form + Zod)
+### 4. Formularios
 
-```tsx
-import { useForm } from "react-hook-form";
-
-function MiFormulario() {
-  const { register, handleSubmit, formState: { errors } } = useForm({
-    defaultValues: { email: "", name: "" }
-  });
-
-  return (
-    <form onSubmit={handleSubmit((data) => console.log(data))}>
-      <input
-        {...register("email", { required: "Email obligatorio" })}
-        aria-invalid={!!errors.email}
-        aria-describedby={errors.email ? "email-error" : undefined}
-      />
-      {errors.email && (
-        <p id="email-error" className="text-xs text-destructive">
-          {errors.email.message}
-        </p>
-      )}
-      <button type="submit">Guardar</button>
-    </form>
-  );
-}
-```
+No hay librería de formularios. Los ABM usan el formulario genérico de `CrudPage` (`fields`).
+Los formularios propios (login, registro, configuración) usan `useState` y validación manual:
+ver `src/routes/registro.tsx` como ejemplo (errores por campo con `aria-invalid` +
+`aria-describedby`, foco al primer error, mensaje del backend como respaldo).
 
 ---
 
@@ -233,18 +228,21 @@ No hay regresión:
 
 ### Crear una página CRUD (Clientes, Órdenes, etc.)
 
+Orden de trabajo: 1) el endpoint existe en el backend (`gesnova-nestjs-rest`, ver
+`docs/integracion-frontend.md` y `docs/guia-backend-cruds.md`); 2) la ruta en `src/routes/`;
+3) el ítem en `src/components/app/nav.ts`; 4) la documentación (ver `CLAUDE.md`).
+
 ```typescript
 // src/routes/clientes.tsx
 import { createFileRoute } from "@tanstack/react-router";
 import { CrudPage } from "@/components/app/CrudPage";
-import { clientes } from "@/data/mock";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/clientes")({
-  head: () => ({ title: "Clientes" }),
+  head: () => seo("Clientes", "Gestión de clientes en GESNOVA."),
   component: () => (
     <CrudPage
-      storeKey="clientes"
-      seed={clientes}
+      ruta="/clientes"
       title="Clientes"
       entity="cliente"
       description="Empresas y particulares que contratan tus servicios."
@@ -265,6 +263,10 @@ export const Route = createFileRoute("/clientes")({
   ),
 });
 ```
+
+`CrudPage` trae los datos con `useRecurso("/clientes")` (lista, alta, edición y baja con React
+Query). Un select con datos de otra lista usa `optionsFrom: { ruta: "/tecnicos", label: "nombre" }`
+y guarda el `id`.
 
 ### Crear un componente custom con Accesibilidad
 
@@ -350,7 +352,6 @@ npm run build
 | "¿Cómo hago un PR?" | TESTING_GUIA.md → Checklist PR |
 | "¿Tailwind?" | https://tailwindcss.com |
 | "¿shadcn/ui?" | https://ui.shadcn.com |
-| "¿React Hook Form?" | https://react-hook-form.com |
 | "¿TanStack Router?" | https://tanstack.com/router |
 
 ---
@@ -386,10 +387,10 @@ git push origin feat/algo-nuevo
 ## ❓ Preguntas frecuentes
 
 **P: ¿Dónde están los datos?**  
-R: `src/data/mock.ts`. Son arrays de objetos. En producción vendrán de una API.
+R: En la base (PostgreSQL en Neon), detrás de la API del backend NestJS. El front no tiene datos de ejemplo.
 
-**P: ¿Cómo agriego un campo a un formulario?**  
-R: Editar `src/data/mock.ts` para agregar la propiedad, luego agregar a `fields` en la ruta.
+**P: ¿Cómo agrego un campo a un formulario?**  
+R: Primero el campo en el backend (DTO y columna). Después agregarlo a `fields` y a `columns` en la ruta. Si el backend no lo devuelve, el campo aparece vacío.
 
 **P: ¿Cómo hago lazy-load de una librería grande?**  
 R: Vite ya lo hace por ruta. Si es dentro de una ruta, usar `React.lazy()` + `<Suspense>`.

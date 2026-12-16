@@ -2,28 +2,38 @@
 
 Panel de gestión de operaciones para empresas de servicios técnicos: clientes, órdenes de trabajo, mantenimientos, equipos, inventario y técnicos.
 
-> Versión de demostración: los datos y la sesión se guardan en el `localStorage` del navegador.
+> Estado (16/12/2026): la app ya no es una demo. Los datos vienen de la API REST del backend
+> NestJS (repo `gesnova-nestjs-rest`, PostgreSQL en Neon). Detalle en [CLAUDE.md](CLAUDE.md).
 
 ## 🚀 Inicio rápido
 
-Requiere Node.js 18+.
+Requiere Node.js. La versión mínima no está fijada en `package.json`; el workflow de despliegue usa Node 22.
 
 ```sh
 npm install
 npm run dev
 ```
 
-La aplicación queda disponible en `http://localhost:8080`.
+La aplicación queda disponible en `http://localhost:8080`. Para ver datos reales hace falta el
+backend en `http://localhost:3000/api` (repo `gesnova-nestjs-rest`). Si no está, las pantallas
+muestran el error de conexión con "Reintentar".
 
 ## 📋 Scripts
 
-| Comando           | Descripción                     |
-| ----------------- | ------------------------------- |
-| `npm run dev`     | Servidor de desarrollo          |
-| `npm run build`   | Compilación de producción       |
-| `npm run preview` | Vista previa de la compilación  |
-| `npm run lint`    | Análisis estático con ESLint    |
-| `npm test`        | Tests con Vitest                |
+| Comando                | Descripción                                                        |
+| ---------------------- | ------------------------------------------------------------------ |
+| `npm run dev`          | Servidor de desarrollo (puerto 8080)                               |
+| `npm run build`        | Compilación de producción (Nitro, preset `cloudflare-module`)      |
+| `npm run build:pages`  | Build para GitHub Pages (`dist-pages/`, base `/gesnova/`)          |
+| `npm run build:dev`    | Build con React en modo desarrollo                                 |
+| `npm run preview`      | Vista previa de la compilación                                     |
+| `npm run lint`         | Análisis estático con ESLint (`eslint .`)                          |
+| `npm run format`       | Prettier sobre todo el repo                                        |
+| `npm test`             | Tests con Vitest (una corrida)                                     |
+| `npm run test:watch`   | Tests con Vitest en modo observación                               |
+
+Variable de entorno: `VITE_API_URL` apunta a la API. Si no está definida, en producción se usa
+`https://gesnova-api.onrender.com/api` y en desarrollo `http://localhost:3000/api` (`src/lib/api.ts`).
 
 ## 🎯 Modelo de negocio: SaaS Multi-Tenant
 
@@ -73,24 +83,26 @@ Seguridad: Garantizada a nivel de BD + API
 - **[ACCESIBILIDAD.md](ACCESIBILIDAD.md)** — WCAG 2.1 AA, foco visible, aria-labels, aria-invalid, contraste, herramientas
 - **[PERFORMANCE.md](PERFORMANCE.md)** — Bundle size, lazy-loading, code-split, checklist, monitoreo
 - **[TESTING_GUIA.md](TESTING_GUIA.md)** — Plan manual (3 breakpoints), accesibilidad (keyboard+lector), checklist QA
-- **[MEJORAS_RESUMEN.md](MEJORAS_RESUMEN.md)** — Qué cambió, por qué, impacto (para stakeholders)
-- **[DATABASE_AUDIT.md](DATABASE_AUDIT.md)** — Auditoría schema SQL vs frontend, tablas que faltan (nada), plan de integración
-- **[MULTITENANT_VERIFICACION.md](MULTITENANT_VERIFICACION.md)** — Verificación: Schema es 100% multi-tenant, isolación garantizada a nivel BD
-- **[FIREBASE_DATACONNECT_SETUP.md](FIREBASE_DATACONNECT_SETUP.md)** — Setup Firebase Data Connect: cargar schema, generar API REST automática (paso a paso)
-- **[MANUAL_USUARIO.md](MANUAL_USUARIO.md)** — Guía de acceso, login, funcionalidades
+- **[DATABASE_AUDIT.md](DATABASE_AUDIT.md)** — Mapeo rutas del front → tablas SQL (histórico; ver su encabezado)
+- **[docs/base-de-datos.md](docs/base-de-datos.md)** — Diseño de la base (18 tablas, 6 vistas) y decisiones
+- **[docs/guia-backend-cruds.md](docs/guia-backend-cruds.md)** — Contrato y pendientes de los CRUD para el backend
+- **[MULTITENANT_VERIFICACION.md](MULTITENANT_VERIFICACION.md)** — Verificación del aislamiento por empresa (`EMPRESA_ID`) en el esquema SQL
+- **[MANUAL_USUARIO.md](MANUAL_USUARIO.md)** — Manual para los administradores de la empresa: cómo usar cada pantalla
+- Backend (otro repo): `gesnova-nestjs-rest/docs/integracion-frontend.md` — contrato completo de la API
 
 ### Convenciones del proyecto
 
-- **Frontend:** TanStack Start, React 19, Vite, Tailwind CSS 4, shadcn/ui
+- **Frontend:** TanStack Start, React 19, Vite, Tailwind CSS 4, shadcn/ui, React Query
 - **UI:** Componentes reutilizables en `src/components/ui/` y `src/components/app/`
 - **Routing:** TanStack Router con file-based routes en `src/routes/`
-- **Datos:** Mock en `src/data/mock.ts`, localStorage con `src/lib/store.ts`
+- **Datos:** API REST del backend. Cliente en `src/lib/api.ts`; React Query en `src/lib/queries.ts`
 
 ---
 
-## ✅ Mejoras implementadas (v1.0)
+## ✅ Mejoras implementadas (v1.0, histórico)
 
-**Fecha:** 26 de noviembre de 2026 | **Commit:** `b1d541c`
+**Fecha:** 26 de noviembre de 2026 | **Commit:** `b1d541c`. Medidas antes de conectar la API:
+las cifras de bundle son de esa fecha y no se volvieron a medir.
 
 ### Responsive (📱 Mobile-first)
 - ✅ Tablas → tarjetas bajo 768px (sin scroll horizontal)
@@ -120,7 +132,6 @@ Seguridad: Garantizada a nivel de BD + API
 - ✅ PERFORMANCE.md — Bundle, lazy-load, checklist
 - ✅ TESTING_GUIA.md — Manual, automatizado, QA workflow
 - ✅ ONBOARDING.md — Setup, arquitectura, convenciones, patrones
-- ✅ MEJORAS_RESUMEN.md — Ejecutivo para stakeholders
 
 ---
 
@@ -194,7 +205,7 @@ Más: [ACCESIBILIDAD.md](ACCESIBILIDAD.md)
 ### Performance
 ```tsx
 // ✅ Vite code-split automático por ruta
-// Recharts se carga solo en /reportes, no en cada página
+// Recharts se carga solo en Dashboard y Reportes, no en cada página
 ```
 Más: [PERFORMANCE.md](PERFORMANCE.md)
 
@@ -210,7 +221,6 @@ Más: [PERFORMANCE.md](PERFORMANCE.md)
 | "¿Cómo optimizo performance?" | [PERFORMANCE.md](PERFORMANCE.md) |
 | "¿Antes de PR qué reviso?" | [TESTING_GUIA.md](TESTING_GUIA.md) checklist |
 | "¿Código ejemplo?" | [ONBOARDING.md](ONBOARDING.md) sección "Patrones comunes" |
-| "¿Qué cambió recientemente?" | [MEJORAS_RESUMEN.md](MEJORAS_RESUMEN.md) |
 
 ---
 
@@ -222,16 +232,28 @@ Más: [PERFORMANCE.md](PERFORMANCE.md)
 | TanStack Start | 1.168 | Full-stack + SSR |
 | TanStack Router | 1.170 | Routing file-based |
 | Tailwind CSS | 4 | Utility-first CSS |
-| shadcn/ui | Latest | Componentes Radix pre-estilizados |
-| React Hook Form | 7.71 | Formularios sin dependencias |
-| Recharts | 2.15 | Gráficos (lazy-loaded) |
+| shadcn/ui (Radix) | — | 14 componentes en `src/components/ui/` (lista en ONBOARDING.md) |
+| Formularios | — | Sin librería: `EntityForm` de `CrudPage` y `useState` con validación manual |
+| React Query | 5 | Datos de la API (caché, reintentos) |
+| Sonner | 2 | Avisos (toasts) |
+| Recharts | 2.15 | Gráficos (Dashboard y Reportes) |
+| Vitest | 4 | Tests (`npm test`) |
 
 ---
 
 ## 🚀 Deploy
 
-Ver [MANUAL_USUARIO.md](MANUAL_USUARIO.md) para arquitectura, login, notas de implementación.
+- **GitHub Pages:** `.github/workflows/deploy-pages.yml` corre en cada push a `main`
+  (`npm run build:pages`). URL: `https://josegalvez1985.github.io/gesnova/`. Requiere
+  Settings → Pages → Source = GitHub Actions.
+- **Variable opcional:** `vars.VITE_API_URL` en GitHub Actions. Si no existe, usa
+  `https://gesnova-api.onrender.com/api`.
+- **Backend:** Render (`gesnova-api.onrender.com`), repo `gesnova-nestjs-rest`. Su CORS acepta
+  `https://josegalvez1985.github.io` y `http://localhost:8080`.
+- El workflow solo builda y publica: no corre lint ni tests.
+- `npm run build` (Nitro, preset `cloudflare-module`) no es el build de Pages; no se usa en el despliegue.
+- Si la app no carga datos, ver [diagnosticar-error](.claude/skills/diagnosticar-error/SKILL.md) (API dormida o caída, CORS, sesión vencida).
 
 ---
 
-**Última actualización:** 26 de noviembre de 2026 | [Ver cambios](MEJORAS_RESUMEN.md)
+**Última actualización:** 16 de diciembre de 2026

@@ -2,6 +2,9 @@
 
 ## Estado actual
 
+Medición del 26/11/2026, anterior a la conexión con la API. No se volvió a medir el 16/12/2026:
+repetir con `npm run build` antes de usar estas cifras.
+
 | Métrica | Valor | Meta | Estado |
 |---|---|---|---|
 | Bundle cliente | 1,062 KB | <500 KB | 🔴 Crítico |
@@ -21,9 +24,10 @@
 
 ## Mejoras implementadas
 
-### 1. ✅ Lazy-load Recharts (reportes)
+### 1. ✅ Lazy-load Recharts (Dashboard y reportes)
 
-Recharts (`/reportes`) es 570 KB gzipped. No se necesita en cada página.
+Recharts es 570 KB sin comprimir (medición del 26/11/2026). Lo usan solo el Dashboard (`/`) y
+Reportes (`/reportes`); el resto de las pantallas no lo carga.
 
 **Solución:**
 
@@ -45,7 +49,7 @@ export const Route = createFileRoute("/reportes")({
 
 **Por qué funciona:**
 - Vite automáticamente hace code-split en rutas de TanStack Start
-- Recharts se descarga solo cuando se accede a `/reportes`
+- Recharts se descarga solo cuando se accede a `/` o a `/reportes`
 - Primera carga de otras páginas: -106 KB gzip
 
 **Verificar:**
@@ -121,7 +125,7 @@ Si hay imágenes de avatares o logotipos:
 **Paso 1:** Auditar dónde se usa
 
 ```bash
-cd c:\Users\joseg\Desktop\scripts\gesnova
+# desde la raíz del repo
 grep -r "lodash" src/ --include="*.ts" --include="*.tsx"
 ```
 
@@ -148,19 +152,30 @@ npm run build
 
 **Impacto:** Primera carga -106 KB gzip. Reportes descarga solo si se abre.
 
-### C. Optimize React Query
+### C. React Query (ya en uso)
 
-React Query es muy útil para datos remotos, pero ocupa espacio. Hoy se importa pero no se usa (datos vienen de mock).
+React Query ya maneja todos los datos de la API (`src/lib/queries.ts`). Está configurado así:
 
-```tsx
-// Futuro (backend):
-import { useQuery } from "@tanstack/react-query";
+- `staleTime` de 30 s: dentro de ese lapso, volver a una pantalla no vuelve a pedir los datos.
+- Reintentos: hasta 2 veces, pero no ante errores 4xx (validación, permisos, 404).
+- `keepPreviousData` en Dashboard, Reportes y Calendario, para no vaciar la pantalla al cambiar el
+  período o el mes.
+- Las consultas corren solo con sesión iniciada, y la clave incluye el id del usuario.
 
-// Hoy (localStorage mock):
-// No se necesita React Query todavía
-```
+**Acción:** no reemplazarlo por otra librería sin medir antes.
 
-**Acción:** Cuando haya backend, revisar si React Query se puede reemplazar por SWR o algo más ligero.
+### F. Service worker y caché
+
+`public/sw.js` se registra solo en producción (`src/lib/pwa.ts`):
+
+- Navegaciones (HTML): red primero. Si no hay red, usa la última copia guardada o la página
+  "Sin conexión".
+- `/assets/` (JS, CSS, imágenes con hash): caché primero.
+- La API (`https://gesnova-api.onrender.com`) es otro origen: el service worker no la toca.
+  Los datos nunca se guardan sin conexión.
+- Al activarse, borra las cachés de versiones anteriores (`gesnova-v1-*`).
+
+Probarlo requiere build de producción; en `npm run dev` no hay service worker.
 
 ### D. Optimize Tailwind CSS
 
@@ -240,14 +255,14 @@ npm run build
 Cuando se despliegue, monitorear:
 
 ```bash
-# 1. Bundle size
-ls -lh .output/public/assets/
+# 1. Bundle size (carpeta de salida de build:pages; la de build de Nitro no está verificada)
+ls -lh dist-pages/assets/
 
 # 2. Time to First Byte (TTFB)
-curl -w "@curl-format.txt" -o /dev/null -s https://gesnova.example.com
+curl -w "@curl-format.txt" -o /dev/null -s https://josegalvez1985.github.io/gesnova/
 
 # 3. Errores de Red
-# Browser DevTools → Network → Preservar logs, revisar 4xx/5xx
+# Browser DevTools → Network → Preservar logs, revisar 4xx/5xx (incluida la API en gesnova-api.onrender.com)
 ```
 
 ## Referencias
@@ -263,7 +278,9 @@ curl -w "@curl-format.txt" -o /dev/null -s https://gesnova.example.com
 ## Status Actual
 
 ✅ **Code-split por ruta:** TanStack Start lo hace automáticamente  
-✅ **Lazy-load en diálogos:** Recharts se carga solo en `/reportes`  
-⏳ **Auditar Lodash:** Pendiente (ver Paso B)  
-⏳ **Monitoreo de bundle:** Agregar a CI/CD  
+✅ **Recharts solo en Dashboard y Reportes:** el resto de las rutas no lo carga  
+✅ **React Query para la API:** caché de 30 s y reintentos acotados (sección C)  
+✅ **Service worker:** no cachea la API (sección F)  
+⏳ **Auditar Lodash:** `grep` en `src/` no encuentra usos directos y no está en `package.json`. Si aparece en el bundle, viene de una dependencia. Pendiente medirlo (ver Paso B)  
+⏳ **Monitoreo de bundle:** no está en CI (el workflow de Pages solo builda y publica)  
 ⏳ **Performance budget:** Definir límites por ruta

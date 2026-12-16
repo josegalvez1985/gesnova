@@ -13,14 +13,17 @@ Esta skill es el resumen operativo.
 | Qué | Dónde |
 | --- | --- |
 | Páginas (rutas por archivo) | `src/routes/<ruta>.tsx`; listado + detalle: `<ruta>.index.tsx` y `<ruta>.$id.tsx` |
-| Layout: header, sidebar, tema, notificaciones | `src/components/app/AppShell.tsx` |
+| Layout: header, sidebar, tema, menú de usuario | `src/components/app/AppShell.tsx` |
 | Listado/alta/edición/baja genérico | `src/components/app/CrudPage.tsx` (`CrudPage`, `EntityForm`) |
 | Título + acciones de página | `PageHeader.tsx` |
 | Insignias de estado | `StatusBadge.tsx` |
 | Menú lateral | `src/components/app/nav.ts` (`NAV`) |
-| Primitivas UI (shadcn) | `src/components/ui/` |
-| Datos demo y persistencia | `src/data/mock.ts`, `src/lib/store.ts` (`useCollection`, `money`, `fdate`) |
-| Sesión demo | `src/lib/auth.ts` (`useSession`, `signIn`, `signOut`) |
+| Primitivas UI (shadcn) | `src/components/ui/`: alert-dialog, button, checkbox, dialog, dropdown-menu, input, label, separator, sheet, skeleton, sonner, textarea, toggle, tooltip |
+| Cliente HTTP y errores | `src/lib/api.ts` (`api<T>()`, `ApiError`, sesión con `X-Gesnova-Token`) |
+| Datos de la API (React Query) | `src/lib/queries.ts` (`useRecurso`, `useApiQuery`, `useMutaciones`, `useEmpresa`, `useMoney`) |
+| Sesión | `src/lib/auth.ts` (`login`, `logout`, `validarSesion`, `useSession`) |
+| Formato de montos y fechas | `src/lib/format.ts` (`formatMoney`, `fdate`) |
+| PWA (instalar, service worker) | `public/sw.js`, `src/lib/pwa.ts`, `src/components/app/InstalarApp.tsx` |
 | Metadatos de la página | `src/lib/seo.ts` |
 | Tokens de color y tema | `src/styles.css` |
 
@@ -32,7 +35,7 @@ Esta skill es el resumen operativo.
 export const Route = createFileRoute("/proveedores")({
   head: () => seo("Proveedores", "Proveedores de repuestos y servicios."),
   component: () => (
-    <CrudPage storeKey="proveedores" seed={proveedores} title="Proveedores" entity="proveedor"
+    <CrudPage ruta="/proveedores" title="Proveedores" entity="proveedor"
       description="…" searchKeys={["nombre", "contacto"]}
       filterKey="estado" filterOptions={["Activo", "Inactivo"]}
       columns={[{ key: "nombre", label: "Proveedor", className: "font-medium" }, …]}
@@ -50,6 +53,13 @@ export const Route = createFileRoute("/proveedores")({
 - Si `CrudPage` no alcanza, extenderlo con una prop opcional antes que copiar su código.
   Un cambio en `CrudPage` afecta a **todas** las pantallas: revisar al menos clientes,
   órdenes e inventario.
+- Props que existen hoy: `ruta`, `title`, `entity`, `description`, `columns`, `fields`,
+  `searchKeys`, `filterKey`, `filterOptions`, `onView`, `initialQuery`, `extra`, `pageSize`,
+  `derive`, `deleteWarning`. En `fields`: `optionsFrom`, `nullable`, `integer`, `defaultValue`,
+  `emptyLabel`, `options`, `full`, `required`.
+- Un componente de shadcn que no está en `src/components/ui/` (p. ej. `card`, `table`,
+  `select`, `tabs`) no se usa sin antes agregarlo. Agregarlo suma dependencias: pedir OK a Jose.
+  Mientras tanto, usar lo que existe.
 
 ## Reglas de diseño
 
@@ -75,10 +85,12 @@ export const Route = createFileRoute("/proveedores")({
 
 ## Comportamiento
 
-- Estados: vacío ("Sin registros aún" + acción), sin coincidencias ("Limpiar filtros"),
-  éxito con `toast.success`, error con `toast.error`.
-- Formularios nuevos: react-hook-form + zod; los genéricos ya validan en `EntityForm`.
-- Moneda y fechas con `money()` y `fdate()`, no a mano.
+- Estados: carga (skeleton), error con "Reintentar", vacío ("Todavía no hay registros…" + acción),
+  sin coincidencias ("Limpiar filtros"), éxito con `toast.success`, error con `toast.error`.
+  Los mensajes de error del backend se muestran tal cual.
+- Formularios: los genéricos validan en `EntityForm` (CrudPage); los propios usan `useState` y validación manual como `registro.tsx`. No hay react-hook-form ni zod.
+- Montos con `useMoney()` (moneda de la empresa, de `queries.ts`) y fechas con `fdate()`
+  (`format.ts`), no a mano.
 - Recharts e imports pesados solo en la ruta que los usa (code-split automático por ruta).
 - Hoy no hay permisos: no inventar controles de rol en el front hasta que exista el backend
   con `ROLES` (ver skill `seguridad-app`).

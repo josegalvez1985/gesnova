@@ -21,17 +21,21 @@ español.
    preferencias personales. Las más frecuentes:
    - Front: mobile-first, tarjetas en móvil, `pointer-coarse:min-h-11`, foco visible,
      `aria-label` en botones de ícono, `Label` + `aria-invalid`/`aria-describedby`, tokens
-     de color, estados vacío/error/éxito, voseo, `money()`/`fdate()`.
+     de color, estados vacío/error/éxito, voseo, `useMoney()`/`fdate()`.
+   - Datos: las llamadas a la API pasan por `api()` / `queries.ts` (no `fetch` suelto); el front
+     no envía `empresa_id`, `numero` de orden ni `fecha_cierre`; los errores se muestran con su
+     mensaje.
    - `CrudPage`: un cambio afecta a todas las pantallas; revisa las que lo usan.
    - TypeScript estricto: sin `!` a ciegas, sin `any` nuevo.
    - SQL: cambio en **los dos** scripts, `EMPRESA_ID` + FK + índice, `CHECK` igual a los
      valores del front, conteos de verificación actualizados.
    - Documentación actualizada si el cambio agrega módulo, tabla o decisión.
 3. Busca especialmente: errores lógicos, casos límite (lista vacía, `undefined`, fechas y
-   zona horaria `America/Asuncion`), lecturas de `localStorage`/`window` durante el render
-   (hidratación SSR), regresiones en código compartido.
+   zona horaria `America/Asuncion`), lecturas de `localStorage`, `sessionStorage` o `window`
+   durante el render (hidratación SSR), regresiones en código compartido (`CrudPage`,
+   `api.ts`, `queries.ts`, `AppShell`).
 4. Corre `npx tsc --noEmit` y ESLint de los archivos cambiados; compara con el estado de
-   partida de `validar-cambios`.
+   partida que figura en `CLAUDE.md` ("Estado conocido") y con `validar-cambios`.
 
 ## Qué entregas
 
