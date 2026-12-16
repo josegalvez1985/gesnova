@@ -8,10 +8,10 @@ import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(({ command, mode }) => {
-  // `vite build --mode pages`: SPA estática para GitHub Pages (sin nitro, base /gesnova/).
+  // `vite build --mode pages`: SPA estática para GitHub Pages (sin nitro). Dominio propio (www.gesnova.online): base /.
   const pages = mode === "pages";
   return {
-    base: pages ? "/gesnova/" : "/",
+    base: "/",
     plugins: [
       tailwindcss(),
       tsConfigPaths({ projects: ["./tsconfig.json"] }),
