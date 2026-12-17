@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, ApiError, actualizarUsuario, guardarSesion, leerSesion, limpiarSesion, suscribirSesion, type LoginBody, type LoginResponse, type Usuario } from "./api";
+import { api, ApiError, actualizarUsuario, guardarSesion, leerSesion, limpiarSesion, recuperarSesion, suscribirSesion, type LoginBody, type LoginResponse, type Usuario } from "./api";
 
 export async function login(body: LoginBody) {
   const r = await api<LoginResponse>("/auth/login", { method: "POST", body });
@@ -16,6 +16,7 @@ export async function logout() {
 
 /** Al cargar la app: valida el token guardado con GET /auth/yo. Un 401 ya limpia la sesión en api(). */
 export async function validarSesion() {
+  await recuperarSesion();
   if (!leerSesion()) return;
   try {
     const u = await api<Usuario | null>("/auth/yo");
@@ -31,7 +32,9 @@ export function useSession() {
   const [s, setS] = useState<Usuario | null | undefined>(undefined);
   useEffect(() => {
     const sync = () => setS(leerSesion()?.usuario ?? null);
-    sync();
+    // Pestaña nueva sin sesión propia: antes de mandar al login, se la pide a las otras pestañas.
+    if (leerSesion()) sync();
+    else void recuperarSesion().then(sync);
     return suscribirSesion(sync);
   }, []);
   return s;

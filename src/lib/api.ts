@@ -1,5 +1,6 @@
 // Cliente de la API de Gesnova (NestJS). Ver la guía de integración del backend.
-// Sesión: token opaco en el header X-Gesnova-Token; localStorage si "recordar", si no sessionStorage.
+// Sesión: token opaco en el header X-Gesnova-Token; localStorage si "recordar", si no sessionStorage
+// (compartida con las otras pestañas abiertas: ver recuperarSesion).
 
 export type Moneda = "PYG" | "USD" | "ARS";
 export type ZonaHoraria = "America/Asuncion" | "America/Argentina/Buenos_Aires" | "America/Sao_Paulo";
@@ -88,6 +89,8 @@ export function actualizarUsuario(usuario: Usuario) {
 }
 
 export function limpiarSesion(mensaje?: string) {
+  const token = leerToken(sessionStorage.getItem(KEY));
+  if (token) canal?.postMessage({ tipo: "cerrar", token } satisfies MsgSesion);
   localStorage.removeItem(KEY);
   sessionStorage.removeItem(KEY);
   motivo = mensaje ?? null;
@@ -102,6 +105,47 @@ export function suscribirSesion(fn: () => void) {
     window.removeEventListener(EVT, fn);
     window.removeEventListener("storage", onStorage);
   };
+}
+
+// sessionStorage no se comparte entre pestañas: una pestaña nueva pide la sesión a las abiertas
+// por BroadcastChannel, y el cierre de sesión se avisa a las demás. La sesión con "recordar"
+// (localStorage) ya es compartida y no pasa por acá.
+type MsgSesion = { tipo: "pedir" } | { tipo: "sesion"; raw: string } | { tipo: "cerrar"; token: string };
+const canal = typeof window !== "undefined" && "BroadcastChannel" in window ? new BroadcastChannel("gesnova:sesion") : null;
+
+function leerToken(raw: string | null) {
+  try { return raw ? ((JSON.parse(raw) as Partial<Sesion> | null)?.token ?? null) : null; } catch { return null; }
+}
+
+canal?.addEventListener("message", (e: MessageEvent<MsgSesion>) => {
+  const m = e.data;
+  if (m.tipo === "pedir") {
+    const raw = sessionStorage.getItem(KEY);
+    if (raw) canal.postMessage({ tipo: "sesion", raw } satisfies MsgSesion);
+  } else if (m.tipo === "cerrar" && leerToken(sessionStorage.getItem(KEY)) === m.token) {
+    sessionStorage.removeItem(KEY);
+    window.dispatchEvent(new Event(EVT));
+  }
+});
+
+let recuperando: Promise<void> | null = null;
+/** Si esta pestaña no tiene sesión, la pide a las otras pestañas abiertas (espera hasta 300 ms). */
+export function recuperarSesion(): Promise<void> {
+  if (!canal || leerSesion()) return Promise.resolve();
+  return (recuperando ??= new Promise<void>((resolve) => {
+    const fin = () => { canal.removeEventListener("message", onMsg); clearTimeout(t); resolve(); };
+    const onMsg = (e: MessageEvent<MsgSesion>) => {
+      if (e.data.tipo !== "sesion") return;
+      if (!leerSesion()) {
+        try { sessionStorage.setItem(KEY, e.data.raw); } catch { /* sin almacenamiento: se pide login */ }
+        window.dispatchEvent(new Event(EVT));
+      }
+      fin();
+    };
+    const t = setTimeout(fin, 300);
+    canal.addEventListener("message", onMsg);
+    canal.postMessage({ tipo: "pedir" } satisfies MsgSesion);
+  }));
 }
 
 export async function api<T>(ruta: string, opciones: { method?: string; body?: unknown } = {}): Promise<T> {

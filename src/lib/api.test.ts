@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError, guardarSesion, leerSesion, motivoCierre, type Sesion } from "./api";
+import { api, ApiError, guardarSesion, leerSesion, motivoCierre, recuperarSesion, type Sesion } from "./api";
 
 const sesion: Sesion = {
   token: "t",
@@ -48,5 +48,21 @@ describe("api()", () => {
   it("cuerpo vacío usa el mensaje genérico", async () => {
     responder(503);
     await expect(api("/x")).rejects.toMatchObject({ status: 503, message: "Ocurrió un error, intentá de nuevo" });
+  });
+});
+
+describe("sesión entre pestañas (sin recordar)", () => {
+  it("una pestaña nueva recibe la sesión de otra abierta, y el cierre se propaga", async () => {
+    localStorage.clear(); sessionStorage.clear();
+    const raw = JSON.stringify(sesion);
+    // Simula otra pestaña con la sesión en su sessionStorage.
+    const otra = new BroadcastChannel("gesnova:sesion");
+    otra.onmessage = (e: MessageEvent<{ tipo: string }>) => { if (e.data.tipo === "pedir") otra.postMessage({ tipo: "sesion", raw }); };
+    await recuperarSesion();
+    expect(leerSesion()?.token).toBe("t");
+
+    otra.postMessage({ tipo: "cerrar", token: "t" });
+    await vi.waitFor(() => expect(leerSesion()).toBeNull());
+    otra.close();
   });
 });
