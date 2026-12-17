@@ -10,6 +10,7 @@ import { ApiError, borrarMotivo, leerSesion, motivoCierre } from "@/lib/api";
 import { login } from "@/lib/auth";
 import { useInstalarApp } from "@/components/app/InstalarApp";
 import { EnlaceReporte } from "@/components/app/EnviarSugerencia";
+import { PrimerosPasos } from "@/components/app/PrimerosPasos";
 
 export const Route = createFileRoute("/login")({
   validateSearch: (s: Record<string, unknown>): { usuario?: string } =>
@@ -118,6 +119,7 @@ function LoginPage() {
             <MonitorDown className="size-4" />Instalar app
           </Button>
         )}
+        <PrimerosPasos />
         <p className="text-center text-sm text-muted-foreground">
           ¿Tu empresa todavía no usa GESNOVA?{" "}
           <Link to="/registro" className="rounded-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Registrala</Link>

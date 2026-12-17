@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 import { PageHeader, Panel } from "@/components/app/PageHeader";
 import { abrirReporte, TIPOS_REPORTE, type TipoReporte } from "@/components/app/EnviarSugerencia";
+import { ManualAyuda } from "@/components/app/ManualAyuda";
 import { BRAND } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -151,7 +152,8 @@ function ConfigForm({ empresa }: { empresa: Empresa }) {
           </div>
         )}
       </form>
-      <div className="mt-4 max-w-4xl">
+      <div className="mt-4 max-w-4xl space-y-4">
+        <Panel title="Manual de ayuda"><ManualAyuda /></Panel>
         <Panel title="Soporte">
           <div className="space-y-3 p-5 text-sm">
             <p className="text-muted-foreground">¿Encontraste un error o tenés una idea para mejorar {BRAND.name}? Elegí el tipo y escribinos.</p>
